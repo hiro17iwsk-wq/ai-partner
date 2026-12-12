@@ -112,7 +112,7 @@
       border: 2px solid var(--border);
       box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
       background: #1e293b;
-      transition: box-shadow 0.3s ease, border-color 0.3s ease;
+      transition: box-shadow 0.35s ease, border-color 0.35s ease;
     }
 
     .avatar-wrapper.speaking {
@@ -120,19 +120,54 @@
       box-shadow: 0 0 28px rgba(56, 189, 248, 0.35);
     }
 
-    #avatar-img {
+    /* 2枚重ねのアニメーションステージ */
+    .avatar-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      animation: breathe 4.4s ease-in-out infinite;
+      transform-origin: center 85%;
+      will-change: transform;
+    }
+
+    /* 発話中はうなずき・首の傾きを含む有機的なモーションに切り替え */
+    .avatar-wrapper.speaking .avatar-stage {
+      animation: talkSway 2.6s ease-in-out infinite;
+    }
+
+    .avatar-layer {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
       object-position: center top;
       display: block;
-      animation: breathe 4.2s ease-in-out infinite;
-      transform-origin: center bottom;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    /* オーバーレイ層（口開き・まばたき）をクロスフェードさせる */
+    #avatar-overlay {
+      opacity: 0;
+      transition: opacity 0.09s ease-in-out;
+      will-change: opacity;
+    }
+
+    #avatar-overlay.visible {
+      opacity: 1;
     }
 
     @keyframes breathe {
-      0%, 100% { transform: translateY(0px) scale(1); }
-      50% { transform: translateY(-4px) scale(1.012); }
+      0%, 100% { transform: translateY(0px) scale(1.01) rotate(0deg); }
+      50% { transform: translateY(-4px) scale(1.022) rotate(0.3deg); }
+    }
+
+    @keyframes talkSway {
+      0%, 100% { transform: translateY(0px) scale(1.015) rotate(0deg); }
+      22% { transform: translateY(-3px) scale(1.024) rotate(-0.8deg); }
+      48% { transform: translateY(1.5px) scale(1.018) rotate(0.4deg); }
+      74% { transform: translateY(-2.5px) scale(1.025) rotate(0.9deg); }
     }
 
     @keyframes pulse {
@@ -310,6 +345,7 @@
     .helper-text {
       font-size: 11px;
       color: var(--text-sub);
+      line-height: 1.4;
     }
 
     .slider-row {
@@ -367,12 +403,15 @@
 
   <main>
     <div class="avatar-wrapper" id="avatar-wrapper">
-      <img id="avatar-img" src="normal.webp" alt="Avatar" />
+      <div class="avatar-stage">
+        <img id="avatar-base" class="avatar-layer" src="normal.webp" alt="Avatar Base" />
+        <img id="avatar-overlay" class="avatar-layer" src="talk.webp" alt="Avatar Overlay" />
+      </div>
     </div>
 
     <div class="dialogue-box">
       <div class="user-line" id="user-line">あなた: （ボタンを押して話しかけてください）</div>
-      <div class="ai-line" id="ai-line">こんにちは！右上の「⚙️ 設定」からAPIキーと最新モデルを設定してください。</div>
+      <div class="ai-line" id="ai-line">こんにちは！右上の「⚙️ 設定」からAPIキーを確認してください。</div>
     </div>
   </main>
 
@@ -399,18 +438,18 @@
 
       <div class="field">
         <label>
-          <span>2. 使用モデル（Flash系が無料枠・高速）</span>
+          <span>2. 使用モデル（lite系がスマホ最速・推奨）</span>
         </label>
         <div class="inline-row">
           <select id="model-select">
-            <option value="gemini-flash-latest">gemini-flash-latest（最新自動追従）</option>
-            <option value="gemini-flash-lite-latest">gemini-flash-lite-latest（軽量自動追従）</option>
+            <option value="gemini-flash-lite-latest">gemini-flash-lite-latest（最速・推奨）</option>
+            <option value="gemini-flash-latest">gemini-flash-latest（標準）</option>
             <option value="__custom__">手動でモデル名を入力する...</option>
           </select>
           <button type="button" class="btn-secondary" id="fetch-models-btn" style="padding: 9px 10px; font-size: 12px;">🔄 一覧取得</button>
         </div>
-        <input type="text" id="custom-model-input" placeholder="例: gemini-3-flash-preview" style="display:none; margin-top:4px;" />
-        <div class="helper-text" id="model-status-text">※APIキー入力後に「🔄 一覧取得」を押すと、今使える全モデルから選べます。</div>
+        <input type="text" id="custom-model-input" placeholder="例: gemini-2.5-flash-lite" style="display:none; margin-top:4px;" />
+        <div class="helper-text" id="model-status-text">※スマホでは「lite」が付くモデルを選ぶと1〜2秒で高速応答します。</div>
       </div>
 
       <div class="field">
@@ -456,13 +495,13 @@
     // ==========================================
     const STORAGE_KEYS = {
       API_KEY: 'agent_gemini_api_key',
-      MODEL: 'agent_gemini_model_v2',
+      MODEL: 'agent_gemini_model_v3',
       PERSONA: 'agent_persona_prompt',
       PITCH: 'agent_voice_pitch',
       RATE: 'agent_voice_rate'
     };
 
-    const DEFAULT_MODEL = 'gemini-flash-latest';
+    const DEFAULT_MODEL = 'gemini-flash-lite-latest';
 
     const DEFAULT_PERSONA =
       '役割:優秀な相棒 / 年齢:28歳 / 性別:女性 / 関係性:ユーザーの頼れる後輩 / ' +
@@ -475,7 +514,8 @@
       talk: 'talk.webp',
       joy: 'joy.webp',
       surprise: 'surprise.webp',
-      think: 'think.webp'
+      think: 'think.webp',
+      blink: 'blink.webp' // 任意：配置されていれば待機中に自動まばたき
     };
 
     const FALLBACK_SVG =
@@ -494,14 +534,18 @@
     // ==========================================
     let chatHistory = [];
     let currentEmotion = 'normal';
-    let lipSyncTimer = null;
+    let lipSyncTimeout = null;
     let lipSyncSafetyTimeout = null;
+    let blinkTimeout = null;
+    let hasBlinkImage = false;
+    let isSpeaking = false;
     let currentUtterance = null;
     let isRecording = false;
     let isProcessing = false;
     let audioUnlocked = false;
 
-    const avatarImg = document.getElementById('avatar-img');
+    const avatarBase = document.getElementById('avatar-base');
+    const avatarOverlay = document.getElementById('avatar-overlay');
     const avatarWrapper = document.getElementById('avatar-wrapper');
     const statusDot = document.getElementById('status-dot');
     const statusText = document.getElementById('status-text');
@@ -512,22 +556,62 @@
     const textInput = document.getElementById('text-input');
     const sendBtn = document.getElementById('send-btn');
 
+    const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
     // ==========================================
-    // 3. 画像切り替え＆フォールバック処理
+    // 3. 画像プリロード・クロスフェード・自動まばたき
     // ==========================================
-    avatarImg.onerror = () => {
-      if (!avatarImg.src.endsWith(EMOTION_IMAGES.normal) && !avatarImg.src.startsWith('data:')) {
-        avatarImg.src = EMOTION_IMAGES.normal;
-      } else if (!avatarImg.src.startsWith('data:')) {
-        avatarImg.src = FALLBACK_SVG;
+    function preloadImages() {
+      Object.entries(EMOTION_IMAGES).forEach(([key, src]) => {
+        const img = new Image();
+        img.onload = () => {
+          if (key === 'blink') {
+            hasBlinkImage = true;
+            scheduleNextBlink();
+          }
+        };
+        img.src = src;
+      });
+    }
+    preloadImages();
+
+    avatarBase.onerror = () => {
+      if (!avatarBase.src.endsWith(EMOTION_IMAGES.normal) && !avatarBase.src.startsWith('data:')) {
+        avatarBase.src = EMOTION_IMAGES.normal;
+      } else if (!avatarBase.src.startsWith('data:')) {
+        avatarBase.src = FALLBACK_SVG;
       }
     };
 
-    function setAvatarImage(emotionKey) {
+    avatarOverlay.onerror = () => {
+      avatarOverlay.classList.remove('visible');
+    };
+
+    function setBaseEmotion(emotionKey) {
       const target = EMOTION_IMAGES[emotionKey] || EMOTION_IMAGES.normal;
-      if (!avatarImg.src.endsWith(target)) {
-        avatarImg.src = target;
+      if (!avatarBase.src.endsWith(target)) {
+        avatarBase.src = target;
       }
+    }
+
+    // 待機中の自然なまばたき演出（blink.webpがある場合のみ自動有効化）
+    function scheduleNextBlink() {
+      if (blinkTimeout) clearTimeout(blinkTimeout);
+      if (!hasBlinkImage) return;
+
+      const nextInterval = 2800 + Math.random() * 3200; // 2.8〜6.0秒間隔
+      blinkTimeout = setTimeout(() => {
+        if (!isSpeaking && currentEmotion === 'normal') {
+          avatarOverlay.src = EMOTION_IMAGES.blink;
+          avatarOverlay.classList.add('visible');
+          setTimeout(() => {
+            if (!isSpeaking) avatarOverlay.classList.remove('visible');
+            scheduleNextBlink();
+          }, 130);
+        } else {
+          scheduleNextBlink();
+        }
+      }, nextInterval);
     }
 
     function setStatus(state, label) {
@@ -541,7 +625,7 @@
     }
 
     // ==========================================
-    // 4. iOS Safari 音声ロック解除＆擬似リップシンク
+    // 4. iOS Safari 音声ロック解除＆緩急リップシンク
     // ==========================================
     function unlockIOSAudio() {
       if (!('speechSynthesis' in window)) return;
@@ -560,28 +644,64 @@
       if (!audioUnlocked) unlockIOSAudio();
     }, { once: true });
 
-    function startLipSync() {
+    // セリフの句読点とランダム揺らぎに合わせた有機的な口パク
+    function startLipSync(spokenText = '') {
       stopLipSync();
+      isSpeaking = true;
       avatarWrapper.classList.add('speaking');
       setStatus('speaking', '発話中');
+
+      // オーバーレイに発話画像をセット
+      if (!avatarOverlay.src.endsWith(EMOTION_IMAGES.talk)) {
+        avatarOverlay.src = EMOTION_IMAGES.talk;
+      }
+
+      let charIndex = 0;
       let mouthOpen = false;
-      lipSyncTimer = setInterval(() => {
+      const chars = Array.from(spokenText);
+
+      function stepMouth() {
+        if (!isSpeaking) return;
+
+        const ch = chars[charIndex] || '';
+        charIndex = (charIndex + 1) % Math.max(1, chars.length);
+
+        // 句読点や空白では一瞬口を閉じて自然な「間」を作る
+        if (/[、。！？!?…\s,.\n]/.test(ch)) {
+          mouthOpen = false;
+          avatarOverlay.classList.remove('visible');
+          lipSyncTimeout = setTimeout(stepMouth, 220 + Math.random() * 110);
+          return;
+        }
+
         mouthOpen = !mouthOpen;
-        setAvatarImage(mouthOpen ? 'talk' : currentEmotion);
-      }, 180);
+        if (mouthOpen) {
+          avatarOverlay.classList.add('visible');
+        } else {
+          avatarOverlay.classList.remove('visible');
+        }
+
+        // 95ms〜205msのランダムな間隔で開閉し、機械的な等間隔を解消
+        const nextDelay = 95 + Math.random() * 110;
+        lipSyncTimeout = setTimeout(stepMouth, nextDelay);
+      }
+
+      stepMouth();
     }
 
     function stopLipSync() {
-      if (lipSyncTimer) {
-        clearInterval(lipSyncTimer);
-        lipSyncTimer = null;
+      isSpeaking = false;
+      if (lipSyncTimeout) {
+        clearTimeout(lipSyncTimeout);
+        lipSyncTimeout = null;
       }
       if (lipSyncSafetyTimeout) {
         clearTimeout(lipSyncSafetyTimeout);
         lipSyncSafetyTimeout = null;
       }
+      avatarOverlay.classList.remove('visible');
       avatarWrapper.classList.remove('speaking');
-      setAvatarImage(currentEmotion);
+      setBaseEmotion(currentEmotion);
       if (!isRecording && !isProcessing) {
         setStatus('', '待機中');
       }
@@ -616,12 +736,12 @@
 
       currentUtterance = utterance;
 
-      utterance.onstart = () => startLipSync();
+      utterance.onstart = () => startLipSync(cleanSpeech);
       utterance.onend = () => stopLipSync();
       utterance.onerror = () => stopLipSync();
 
       window.speechSynthesis.speak(utterance);
-      startLipSync();
+      startLipSync(cleanSpeech);
 
       const estimatedMs = Math.max(1800, cleanSpeech.length * 190);
       lipSyncSafetyTimeout = setTimeout(() => stopLipSync(), estimatedMs);
@@ -649,7 +769,7 @@
       recognition.onresult = (event) => {
         const transcript = event.results[0][0].transcript;
         if (transcript.trim()) {
-          handleUserMessage(transcript.trim());
+          handleUserMessage(transcript.trim(), true);
         }
       };
 
@@ -688,12 +808,61 @@
     });
 
     // ==========================================
-    // 6. Gemini API 通信（モデル名正規化・自動エラー案内）
+    // 6. Gemini API 通信（スマホ高速化・自動リトライ対応）
     // ==========================================
-    async function handleUserMessage(userText) {
+    async function postWithRetry(endpoint, payloadObj, maxRetries = 2) {
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 15000);
+
+        try {
+          const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payloadObj),
+            signal: controller.signal
+          });
+          clearTimeout(timeoutId);
+
+          const data = await response.json();
+
+          if (!response.ok && response.status === 400 && payloadObj.generationConfig?.thinkingConfig) {
+            const errText = JSON.stringify(data).toLowerCase();
+            if (errText.includes('thinking')) {
+              delete payloadObj.generationConfig.thinkingConfig;
+              continue;
+            }
+          }
+
+          if (!response.ok) {
+            const errMsg = data?.error?.message || `HTTP ${response.status}`;
+            throw new Error(errMsg);
+          }
+
+          return data;
+        } catch (err) {
+          clearTimeout(timeoutId);
+          const msg = String(err.message || err);
+          const isNetworkGlitch =
+            err.name === 'AbortError' ||
+            msg.includes('Load failed') ||
+            msg.includes('Failed to fetch') ||
+            msg.includes('NetworkError');
+
+          if (isNetworkGlitch && attempt < maxRetries) {
+            setStatus('thinking', `再接続中(${attempt + 1}/${maxRetries})`);
+            await sleep(700 * (attempt + 1));
+            continue;
+          }
+          throw err;
+        }
+      }
+    }
+
+    async function handleUserMessage(userText, fromVoice = false) {
       if (isProcessing) return;
 
-      const apiKey = (localStorage.getItem(STORAGE_KEYS.API_KEY) || '').trim();
+      const apiKey = (localStorage.getItem(STORAGE_KEYS.API_KEY) || '').replace(/\s+/g, '');
       if (!apiKey) {
         aiLine.textContent = '右上の「⚙️ 設定」からGemini APIキーを入力・保存してください。';
         openModal();
@@ -704,7 +873,11 @@
       userLine.textContent = `あなた: ${userText}`;
       setStatus('thinking', '思考中');
       currentEmotion = 'think';
-      setAvatarImage('think');
+      setBaseEmotion('think');
+
+      if (fromVoice) {
+        await sleep(350);
+      }
 
       const rawModel = (localStorage.getItem(STORAGE_KEYS.MODEL) || DEFAULT_MODEL).trim();
       const model = rawModel.replace(/^models\//, '');
@@ -715,36 +888,31 @@
         { role: 'user', parts: [{ text: userText }] }
       ];
 
+      const generationConfig = {
+        maxOutputTokens: 200,
+        temperature: 0.7
+      };
+
+      if (!model.includes('lite')) {
+        generationConfig.thinkingConfig = { thinkingBudget: 0 };
+      }
+
       try {
         const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const response = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            systemInstruction: {
-              parts: [{ text: systemPrompt }]
-            },
-            contents: recentContents,
-            generationConfig: {
-              maxOutputTokens: 250,
-              temperature: 0.7
-            }
-          })
+        const data = await postWithRetry(endpoint, {
+          systemInstruction: {
+            parts: [{ text: systemPrompt }]
+          },
+          contents: recentContents,
+          generationConfig
         });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          const errMsg = data?.error?.message || `HTTP ${response.status}`;
-          throw new Error(errMsg);
-        }
 
         const rawReply = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
         if (!rawReply) throw new Error('応答が空でした。');
 
-        const tagMatch = rawReply.match(/^\[(normal|joy|surprise|think)\]\s*/i);
+        const tagMatch = rawReply.match(/^[(normal|joy|surprise|think)]\s*/i);
         currentEmotion = tagMatch ? tagMatch[1].toLowerCase() : 'normal';
-        const cleanReply = rawReply.replace(/^\[(normal|joy|surprise|think)\]\s*/i, '').trim();
+        const cleanReply = rawReply.replace(/^[(normal|joy|surprise|think)]\s*/i, '').trim();
 
         chatHistory.push({ role: 'user', parts: [{ text: userText }] });
         chatHistory.push({ role: 'model', parts: [{ text: rawReply }] });
@@ -753,25 +921,27 @@
         }
         updateHistoryBadge();
 
-        setAvatarImage(currentEmotion);
+        setBaseEmotion(currentEmotion);
         aiLine.textContent = cleanReply;
         speakText(cleanReply);
 
       } catch (err) {
         console.error(err);
         currentEmotion = 'normal';
-        setAvatarImage('normal');
-        const msg = String(err.message);
+        setBaseEmotion('normal');
+        const msg = String(err.message || err);
         if (msg.includes('429')) {
           aiLine.textContent = '無料枠の連続リクエスト制限に達しました。少し待ってから再度お試しください。';
-        } else if (msg.toLowerCase().includes('not found') || msg.toLowerCase().includes('deprecated') || msg.toLowerCase().includes('no longer')) {
-          aiLine.textContent = `モデル（${model}）が古いか非対応です。「⚙️ 設定」の「🔄 一覧取得」から最新モデルを選び直してください。`;
+        } else if (err.name === 'AbortError' || msg.includes('Load failed') || msg.includes('Failed to fetch')) {
+          aiLine.textContent = '通信が途切れました。「⚙️ 設定」で「lite」系モデルを選ぶか、通信環境を確認して再試行してください。';
+        } else if (msg.toLowerCase().includes('not found') || msg.toLowerCase().includes('deprecated')) {
+          aiLine.textContent = `モデル（${model}）が非対応です。「⚙️ 設定」の「🔄 一覧取得」から選び直してください。`;
         } else {
           aiLine.textContent = `通信エラー: ${msg}`;
         }
       } finally {
         isProcessing = false;
-        if (!lipSyncTimer) setStatus('', '待機中');
+        if (!isSpeaking) setStatus('', '待機中');
       }
     }
 
@@ -780,7 +950,7 @@
       if (!val) return;
       unlockIOSAudio();
       textInput.value = '';
-      handleUserMessage(val);
+      handleUserMessage(val, false);
     }
 
     sendBtn.addEventListener('click', submitTextInput);
@@ -793,7 +963,7 @@
       window.speechSynthesis?.cancel();
       chatHistory = [];
       currentEmotion = 'normal';
-      setAvatarImage('normal');
+      setBaseEmotion('normal');
       updateHistoryBadge();
       userLine.textContent = 'あなた: （履歴をリセットしました）';
       aiLine.textContent = '新しい話題でお話ししましょう！';
@@ -806,165 +976,4 @@
     const apiKeyInput = document.getElementById('api-key-input');
     const modelSelect = document.getElementById('model-select');
     const customModelInput = document.getElementById('custom-model-input');
-    const modelStatusText = document.getElementById('model-status-text');
-    const personaInput = document.getElementById('persona-input');
-    const charCount = document.getElementById('char-count');
-    const pitchSlider = document.getElementById('pitch-slider');
-    const rateSlider = document.getElementById('rate-slider');
-    const pitchVal = document.getElementById('pitch-val');
-    const rateVal = document.getElementById('rate-val');
-
-    function updateCharCount() {
-      charCount.textContent = `${personaInput.value.length}文字`;
-    }
-
-    function toggleCustomModelInput() {
-      customModelInput.style.display = modelSelect.value === '__custom__' ? 'block' : 'none';
-    }
-
-    modelSelect.addEventListener('change', toggleCustomModelInput);
-
-    // GoogleのAPIから現在有効なモデル一覧を取得してプルダウンを更新
-    async function fetchAvailableModels(silent = false) {
-      const key = apiKeyInput.value.trim();
-      if (!key) {
-        if (!silent) modelStatusText.textContent = '⚠️ 先に上の欄へAPIキーを入力してください。';
-        return;
-      }
-
-      modelStatusText.textContent = '🔄 利用可能なモデル一覧を取得中...';
-      try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
-        const data = await res.json();
-        if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
-
-        // テキスト生成（generateContent）に対応しているGeminiモデルだけを抽出
-        const validModels = (data.models || [])
-          .filter(m =>
-            Array.isArray(m.supportedGenerationMethods) &&
-            m.supportedGenerationMethods.includes('generateContent') &&
-            m.name.includes('gemini')
-          )
-          .map(m => ({
-            id: m.name.replace(/^models\//, ''),
-            label: m.displayName || m.name.replace(/^models\//, '')
-          }));
-
-        if (validModels.length === 0) {
-          throw new Error('利用可能なモデルが見つかりませんでした。');
-        }
-
-        // Flash系（無料枠で使いやすい軽量モデル）を上位に並べ替え
-        validModels.sort((a, b) => {
-          const aFlash = a.id.includes('flash') ? 0 : 1;
-          const bFlash = b.id.includes('flash') ? 0 : 1;
-          if (aFlash !== bFlash) return aFlash - bFlash;
-          return b.id.localeCompare(a.id);
-        });
-
-        const currentSaved = localStorage.getItem(STORAGE_KEYS.MODEL) || DEFAULT_MODEL;
-        modelSelect.innerHTML = '';
-
-        validModels.forEach(m => {
-          const opt = document.createElement('option');
-          opt.value = m.id;
-          opt.textContent = `${m.id}`;
-          modelSelect.appendChild(opt);
-        });
-
-        const customOpt = document.createElement('option');
-        customOpt.value = '__custom__';
-        customOpt.textContent = '手動でモデル名を入力する...';
-        modelSelect.appendChild(customOpt);
-
-        // 保存済みモデルが有効リストにあれば選択、なければ先頭の最新Flashモデルを自動選択
-        if (validModels.some(m => m.id === currentSaved)) {
-          modelSelect.value = currentSaved;
-        } else {
-          modelSelect.value = validModels[0].id;
-        }
-        toggleCustomModelInput();
-        modelStatusText.textContent = `✅ ${validModels.length}件の有効モデルを取得しました（flash系がおすすめ）。`;
-      } catch (err) {
-        modelStatusText.textContent = `⚠️ 一覧取得に失敗: ${err.message}`;
-      }
-    }
-
-    document.getElementById('fetch-models-btn').addEventListener('click', () => fetchAvailableModels(false));
-
-    function openModal() {
-      apiKeyInput.value = localStorage.getItem(STORAGE_KEYS.API_KEY) || '';
-      const savedModel = localStorage.getItem(STORAGE_KEYS.MODEL) || DEFAULT_MODEL;
-
-      const existsInSelect = Array.from(modelSelect.options).some(o => o.value === savedModel);
-      if (existsInSelect) {
-        modelSelect.value = savedModel;
-      } else {
-        modelSelect.value = '__custom__';
-        customModelInput.value = savedModel;
-      }
-      toggleCustomModelInput();
-
-      personaInput.value = localStorage.getItem(STORAGE_KEYS.PERSONA) || DEFAULT_PERSONA;
-      pitchSlider.value = localStorage.getItem(STORAGE_KEYS.PITCH) || '1.10';
-      rateSlider.value = localStorage.getItem(STORAGE_KEYS.RATE) || '1.10';
-      pitchVal.textContent = parseFloat(pitchSlider.value).toFixed(2);
-      rateVal.textContent = parseFloat(rateSlider.value).toFixed(2);
-      updateCharCount();
-      modalBackdrop.classList.add('open');
-
-      // APIキーが既に入っている場合は自動で最新モデル一覧を取得
-      if (apiKeyInput.value.trim()) {
-        fetchAvailableModels(true);
-      }
-    }
-
-    function closeModal() {
-      modalBackdrop.classList.remove('open');
-    }
-
-    document.getElementById('settings-btn').addEventListener('click', openModal);
-    document.getElementById('close-modal-btn').addEventListener('click', closeModal);
-    document.getElementById('cancel-btn').addEventListener('click', closeModal);
-
-    personaInput.addEventListener('input', updateCharCount);
-    pitchSlider.addEventListener('input', () => {
-      pitchVal.textContent = parseFloat(pitchSlider.value).toFixed(2);
-    });
-    rateSlider.addEventListener('input', () => {
-      rateVal.textContent = parseFloat(rateSlider.value).toFixed(2);
-    });
-
-    document.getElementById('reset-persona-btn').addEventListener('click', () => {
-      personaInput.value = DEFAULT_PERSONA;
-      updateCharCount();
-    });
-
-    document.getElementById('test-voice-btn').addEventListener('click', () => {
-      localStorage.setItem(STORAGE_KEYS.PITCH, pitchSlider.value);
-      localStorage.setItem(STORAGE_KEYS.RATE, rateSlider.value);
-      unlockIOSAudio();
-      speakText('こんにちは。声の高さと速さのテスト中です。');
-    });
-
-    document.getElementById('save-settings-btn').addEventListener('click', () => {
-      const selectedModel =
-        modelSelect.value === '__custom__'
-          ? (customModelInput.value.trim() || DEFAULT_MODEL)
-          : modelSelect.value;
-
-      localStorage.setItem(STORAGE_KEYS.API_KEY, apiKeyInput.value.trim());
-      localStorage.setItem(STORAGE_KEYS.MODEL, selectedModel);
-      localStorage.setItem(STORAGE_KEYS.PERSONA, personaInput.value.trim() || DEFAULT_PERSONA);
-      localStorage.setItem(STORAGE_KEYS.PITCH, pitchSlider.value);
-      localStorage.setItem(STORAGE_KEYS.RATE, rateSlider.value);
-      closeModal();
-      aiLine.textContent = `設定を保存しました（使用モデル: ${selectedModel}）。話しかけてみてください！`;
-    });
-
-    if (localStorage.getItem(STORAGE_KEYS.API_KEY)) {
-      aiLine.textContent = '準備完了です！下のマイクボタンを押して話しかけてください。';
-    }
-  </script>
-</body>
-</html>
+    const modelStatusText
