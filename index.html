@@ -39,11 +39,12 @@
     }
 
     header {
+      position: relative;
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: 10px 14px;
-      z-index: 10;
+      z-index: 30;
     }
 
     .status-group {
@@ -78,6 +79,8 @@
     .header-actions {
       display: flex;
       gap: 8px;
+      position: relative;
+      z-index: 35;
     }
 
     .icon-btn {
@@ -85,9 +88,10 @@
       border: 1px solid var(--border);
       color: var(--text-main);
       border-radius: 10px;
-      padding: 6px 10px;
-      font-size: 12px;
+      padding: 8px 12px;
+      font-size: 13px;
       cursor: pointer;
+      touch-action: manipulation;
       backdrop-filter: blur(8px);
     }
     .icon-btn:active { opacity: 0.7; }
@@ -101,6 +105,7 @@
       justify-content: center;
       overflow: hidden;
       padding: 0 16px;
+      z-index: 1;
     }
 
     .avatar-wrapper {
@@ -212,6 +217,7 @@
       max-width: 512px;
       width: 100%;
       margin: 0 auto;
+      z-index: 10;
     }
 
     .mic-btn {
@@ -228,6 +234,7 @@
       justify-content: center;
       gap: 8px;
       cursor: pointer;
+      touch-action: manipulation;
       box-shadow: 0 6px 20px rgba(37, 99, 235, 0.35);
       transition: transform 0.1s ease, background 0.2s ease;
     }
@@ -264,17 +271,18 @@
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
+      touch-action: manipulation;
     }
 
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(2, 6, 23, 0.82);
+      background: rgba(2, 6, 23, 0.85);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 16px;
-      z-index: 50;
+      z-index: 100;
     }
     .modal-backdrop.open { display: flex; }
 
@@ -393,8 +401,8 @@
       <div class="badge" id="history-badge">履歴 0/3</div>
     </div>
     <div class="header-actions">
-      <button class="icon-btn" id="clear-btn" title="会話履歴をリセット">履歴クリア</button>
-      <button class="icon-btn" id="settings-btn">⚙️ 設定</button>
+      <button type="button" class="icon-btn" id="clear-btn" title="会話履歴をリセット">履歴クリア</button>
+      <button type="button" class="icon-btn" id="settings-btn">⚙️ 設定</button>
     </div>
   </header>
 
@@ -413,10 +421,10 @@
   </main>
 
   <footer>
-    <button class="mic-btn" id="mic-btn">🎤 タップして話す</button>
+    <button type="button" class="mic-btn" id="mic-btn">🎤 タップして話す</button>
     <div class="text-input-row">
       <input type="text" id="text-input" placeholder="テキストで話しかける..." />
-      <button id="send-btn">送信</button>
+      <button type="button" id="send-btn">送信</button>
     </div>
   </footer>
 
@@ -425,7 +433,7 @@
     <div class="modal">
       <h2>
         <span>エージェント設定</span>
-        <button class="icon-btn" id="close-modal-btn">✕</button>
+        <button type="button" class="icon-btn" id="close-modal-btn">✕</button>
       </h2>
 
       <div class="field">
@@ -538,7 +546,7 @@
       );
 
     // ==========================================
-    // 2. 状態管理変数
+    // 2. 状態管理・DOM取得
     // ==========================================
     let chatHistory = [];
     let currentEmotion = 'normal';
@@ -564,449 +572,6 @@
     const textInput = document.getElementById('text-input');
     const sendBtn = document.getElementById('send-btn');
 
-    const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
-
-    // ==========================================
-    // 3. 画像プリロード・クロスフェード・自動まばたき
-    // ==========================================
-    function preloadImages() {
-      Object.entries(EMOTION_IMAGES).forEach(([key, src]) => {
-        const img = new Image();
-        img.onload = () => {
-          if (key === 'blink') {
-            hasBlinkImage = true;
-            scheduleNextBlink();
-          }
-        };
-        img.src = src;
-      });
-    }
-    preloadImages();
-
-    avatarBase.onerror = () => {
-      if (!avatarBase.src.endsWith(EMOTION_IMAGES.normal) && !avatarBase.src.startsWith('data:')) {
-        avatarBase.src = EMOTION_IMAGES.normal;
-      } else if (!avatarBase.src.startsWith('data:')) {
-        avatarBase.src = FALLBACK_SVG;
-      }
-    };
-
-    avatarOverlay.onerror = () => {
-      avatarOverlay.classList.remove('visible');
-    };
-
-    function setBaseEmotion(emotionKey) {
-      const target = EMOTION_IMAGES[emotionKey] || EMOTION_IMAGES.normal;
-      if (!avatarBase.src.endsWith(target)) {
-        avatarBase.src = target;
-      }
-    }
-
-    function scheduleNextBlink() {
-      if (blinkTimeout) clearTimeout(blinkTimeout);
-      if (!hasBlinkImage) return;
-
-      const nextInterval = 2800 + Math.random() * 3200;
-      blinkTimeout = setTimeout(() => {
-        if (!isSpeaking && currentEmotion === 'normal') {
-          avatarOverlay.src = EMOTION_IMAGES.blink;
-          avatarOverlay.classList.add('visible');
-          setTimeout(() => {
-            if (!isSpeaking) avatarOverlay.classList.remove('visible');
-            scheduleNextBlink();
-          }, 130);
-        } else {
-          scheduleNextBlink();
-        }
-      }, nextInterval);
-    }
-
-    function setStatus(state, label) {
-      statusDot.className = 'dot ' + state;
-      statusText.textContent = label;
-    }
-
-    function updateHistoryBadge() {
-      const turns = Math.floor(chatHistory.length / 2);
-      historyBadge.textContent = `履歴 ${turns}/3`;
-    }
-
-    // ==========================================
-    // 4. iOS Safari 音声ロック解除＆スマホ標準音声そのまま再生
-    // ==========================================
-    function unlockIOSAudio() {
-      if (!('speechSynthesis' in window)) return;
-      try {
-        window.speechSynthesis.cancel();
-        const silent = new SpeechSynthesisUtterance('');
-        silent.volume = 0;
-        window.speechSynthesis.speak(silent);
-        audioUnlocked = true;
-      } catch (e) {
-        console.warn('Audio unlock skipped:', e);
-      }
-    }
-
-    document.addEventListener('touchstart', () => {
-      if (!audioUnlocked) unlockIOSAudio();
-    }, { once: true });
-
-    function startLipSync(spokenText = '') {
-      stopLipSync();
-      isSpeaking = true;
-      avatarWrapper.classList.add('speaking');
-      setStatus('speaking', '発話中');
-
-      if (!avatarOverlay.src.endsWith(EMOTION_IMAGES.talk)) {
-        avatarOverlay.src = EMOTION_IMAGES.talk;
-      }
-
-      let charIndex = 0;
-      let mouthOpen = false;
-      const chars = Array.from(spokenText);
-
-      function stepMouth() {
-        if (!isSpeaking) return;
-
-        const ch = chars[charIndex] || '';
-        charIndex = (charIndex + 1) % Math.max(1, chars.length);
-
-        if (/[、。！？!?…\s,.\n]/.test(ch)) {
-          mouthOpen = false;
-          avatarOverlay.classList.remove('visible');
-          lipSyncTimeout = setTimeout(stepMouth, 220 + Math.random() * 110);
-          return;
-        }
-
-        mouthOpen = !mouthOpen;
-        if (mouthOpen) {
-          avatarOverlay.classList.add('visible');
-        } else {
-          avatarOverlay.classList.remove('visible');
-        }
-
-        const nextDelay = 95 + Math.random() * 110;
-        lipSyncTimeout = setTimeout(stepMouth, nextDelay);
-      }
-
-      stepMouth();
-    }
-
-    function stopLipSync() {
-      isSpeaking = false;
-      if (lipSyncTimeout) {
-        clearTimeout(lipSyncTimeout);
-        lipSyncTimeout = null;
-      }
-      if (lipSyncSafetyTimeout) {
-        clearTimeout(lipSyncSafetyTimeout);
-        lipSyncSafetyTimeout = null;
-      }
-      avatarOverlay.classList.remove('visible');
-      avatarWrapper.classList.remove('speaking');
-      setBaseEmotion(currentEmotion);
-      if (!isRecording && !isProcessing) {
-        setStatus('', '待機中');
-      }
-    }
-
-    function getJapaneseVoices() {
-      if (!('speechSynthesis' in window)) return [];
-      return window.speechSynthesis
-        .getVoices()
-        .filter(v => v.lang.toLowerCase().includes('ja'));
-    }
-
-    function populateVoiceSelect() {
-      const voiceSelect = document.getElementById('voice-select');
-      if (!voiceSelect) return;
-      const jpVoices = getJapaneseVoices();
-      const savedVoiceName = localStorage.getItem(STORAGE_KEYS.VOICE) || '';
-
-      voiceSelect.innerHTML = '<option value="">スマホ本体の設定をそのまま使用（推奨）</option>';
-      jpVoices.forEach(v => {
-        const opt = document.createElement('option');
-        opt.value = v.name;
-        opt.textContent = `${v.name} (${v.lang})`;
-        voiceSelect.appendChild(opt);
-      });
-
-      if (savedVoiceName && jpVoices.some(v => v.name === savedVoiceName)) {
-        voiceSelect.value = savedVoiceName;
-      } else {
-        voiceSelect.value = '';
-      }
-    }
-
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.onvoiceschanged = () => {
-        populateVoiceSelect();
-      };
-    }
-
-    function speakText(text) {
-      if (!('speechSynthesis' in window) || !text) return;
-      window.speechSynthesis.cancel();
-
-      const cleanSpeech = text
-        .replace(/[*#`]/g, '')
-        .replace(/…+/g, '、')
-        .trim();
-
-      const utterance = new SpeechSynthesisUtterance(cleanSpeech);
-      utterance.lang = 'ja-JP';
-
-      // 手動で特定ボイスが選ばれている場合のみ上書きし、未選択時はOS本体のデフォルト設定をそのまま使用
-      const savedVoiceName = localStorage.getItem(STORAGE_KEYS.VOICE) || '';
-      if (savedVoiceName) {
-        const matched = getJapaneseVoices().find(v => v.name === savedVoiceName);
-        if (matched) utterance.voice = matched;
-      }
-
-      // 1.00 のときは加工せずOS標準の高さ・速度そのままを適用
-      const pitch = parseFloat(localStorage.getItem(STORAGE_KEYS.PITCH) || '1.00');
-      const rate = parseFloat(localStorage.getItem(STORAGE_KEYS.RATE) || '1.00');
-      if (pitch !== 1.0) utterance.pitch = pitch;
-      if (rate !== 1.0) utterance.rate = rate;
-
-      currentUtterance = utterance;
-
-      utterance.onstart = () => startLipSync(cleanSpeech);
-      utterance.onend = () => stopLipSync();
-      utterance.onerror = () => stopLipSync();
-
-      window.speechSynthesis.speak(utterance);
-      startLipSync(cleanSpeech);
-
-      const estimatedMs = Math.max(1800, cleanSpeech.length * 190);
-      lipSyncSafetyTimeout = setTimeout(() => stopLipSync(), estimatedMs);
-    }
-
-    // ==========================================
-    // 5. Web Speech API（音声認識）
-    // ==========================================
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let recognition = null;
-
-    if (SpeechRecognition) {
-      recognition = new SpeechRecognition();
-      recognition.lang = 'ja-JP';
-      recognition.interimResults = false;
-      recognition.maxAlternatives = 1;
-
-      recognition.onstart = () => {
-        isRecording = true;
-        micBtn.classList.add('recording');
-        micBtn.textContent = '⏹ 聞き取り中...（タップで停止）';
-        setStatus('listening', '聞き取り中');
-      };
-
-      recognition.onresult = (event) => {
-        const transcript = event.results[0][0].transcript;
-        if (transcript.trim()) {
-          handleUserMessage(transcript.trim(), true);
-        }
-      };
-
-      recognition.onerror = (event) => {
-        console.warn('SpeechRecognition error:', event.error);
-        if (event.error !== 'aborted') {
-          aiLine.textContent = `音声認識エラー（${event.error}）。下のテキスト欄からも送信できます。`;
-        }
-      };
-
-      recognition.onend = () => {
-        isRecording = false;
-        micBtn.classList.remove('recording');
-        micBtn.textContent = '🎤 タップして話す';
-        if (!isProcessing) setStatus('', '待機中');
-      };
-    } else {
-      micBtn.textContent = '⚠️ このブラウザは音声入力非対応です';
-      micBtn.disabled = true;
-    }
-
-    micBtn.addEventListener('click', () => {
-      unlockIOSAudio();
-      stopLipSync();
-
-      if (!recognition) return;
-      if (isRecording) {
-        recognition.stop();
-      } else {
-        try {
-          recognition.start();
-        } catch (e) {
-          recognition.stop();
-        }
-      }
-    });
-
-    // ==========================================
-    // 6. Gemini API 通信（スマホ高速化・自動リトライ対応）
-    // ==========================================
-    async function postWithRetry(endpoint, payloadObj, maxRetries = 2) {
-      for (let attempt = 0; attempt <= maxRetries; attempt++) {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 15000);
-
-        try {
-          const response = await fetch(endpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payloadObj),
-            signal: controller.signal
-          });
-          clearTimeout(timeoutId);
-
-          const data = await response.json();
-
-          if (!response.ok && response.status === 400 && payloadObj.generationConfig?.thinkingConfig) {
-            const errText = JSON.stringify(data).toLowerCase();
-            if (errText.includes('thinking')) {
-              delete payloadObj.generationConfig.thinkingConfig;
-              continue;
-            }
-          }
-
-          if (!response.ok) {
-            const errMsg = data?.error?.message || `HTTP ${response.status}`;
-            throw new Error(errMsg);
-          }
-
-          return data;
-        } catch (err) {
-          clearTimeout(timeoutId);
-          const msg = String(err.message || err);
-          const isNetworkGlitch =
-            err.name === 'AbortError' ||
-            msg.includes('Load failed') ||
-            msg.includes('Failed to fetch') ||
-            msg.includes('NetworkError');
-
-          if (isNetworkGlitch && attempt < maxRetries) {
-            setStatus('thinking', `再接続中(${attempt + 1}/${maxRetries})`);
-            await sleep(700 * (attempt + 1));
-            continue;
-          }
-          throw err;
-        }
-      }
-    }
-
-    async function handleUserMessage(userText, fromVoice = false) {
-      if (isProcessing) return;
-
-      const apiKey = (localStorage.getItem(STORAGE_KEYS.API_KEY) || '').replace(/\s+/g, '');
-      if (!apiKey) {
-        aiLine.textContent = '右上の「⚙️ 設定」からGemini APIキーを入力・保存してください。';
-        openModal();
-        return;
-      }
-
-      isProcessing = true;
-      userLine.textContent = `あなた: ${userText}`;
-      setStatus('thinking', '思考中');
-      currentEmotion = 'think';
-      setBaseEmotion('think');
-
-      if (fromVoice) {
-        await sleep(350);
-      }
-
-      const rawModel = (localStorage.getItem(STORAGE_KEYS.MODEL) || DEFAULT_MODEL).trim();
-      const model = rawModel.replace(/^models\//, '');
-      const systemPrompt = localStorage.getItem(STORAGE_KEYS.PERSONA) || DEFAULT_PERSONA;
-
-      const recentContents = [
-        ...chatHistory.slice(-MAX_HISTORY_MESSAGES),
-        { role: 'user', parts: [{ text: userText }] }
-      ];
-
-      const generationConfig = {
-        maxOutputTokens: 200,
-        temperature: 0.7
-      };
-
-      if (!model.includes('lite')) {
-        generationConfig.thinkingConfig = { thinkingBudget: 0 };
-      }
-
-      try {
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const data = await postWithRetry(endpoint, {
-          systemInstruction: {
-            parts: [{ text: systemPrompt }]
-          },
-          contents: recentContents,
-          generationConfig
-        });
-
-        const rawReply = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        if (!rawReply) throw new Error('応答が空でした。');
-
-        const tagMatch = rawReply.match(/^[(normal|joy|surprise|think)]\s*/i);
-        currentEmotion = tagMatch ? tagMatch[1].toLowerCase() : 'normal';
-        const cleanReply = rawReply.replace(/^[(normal|joy|surprise|think)]\s*/i, '').trim();
-
-        chatHistory.push({ role: 'user', parts: [{ text: userText }] });
-        chatHistory.push({ role: 'model', parts: [{ text: rawReply }] });
-        if (chatHistory.length > MAX_HISTORY_MESSAGES) {
-          chatHistory = chatHistory.slice(-MAX_HISTORY_MESSAGES);
-        }
-        updateHistoryBadge();
-
-        setBaseEmotion(currentEmotion);
-        aiLine.textContent = cleanReply;
-        speakText(cleanReply);
-
-      } catch (err) {
-        console.error(err);
-        currentEmotion = 'normal';
-        setBaseEmotion('normal');
-        const msg = String(err.message || err);
-        if (msg.includes('429')) {
-          aiLine.textContent = '無料枠の連続リクエスト制限に達しました。少し待ってから再度お試しください。';
-        } else if (err.name === 'AbortError' || msg.includes('Load failed') || msg.includes('Failed to fetch')) {
-          aiLine.textContent = '通信が途切れました。「⚙️ 設定」で「lite」系モデルを選ぶか、通信環境を確認して再試行してください。';
-        } else if (msg.toLowerCase().includes('not found') || msg.toLowerCase().includes('deprecated')) {
-          aiLine.textContent = `モデル（${model}）が非対応です。「⚙️ 設定」の「🔄 一覧取得」から選び直してください。`;
-        } else {
-          aiLine.textContent = `通信エラー: ${msg}`;
-        }
-      } finally {
-        isProcessing = false;
-        if (!isSpeaking) setStatus('', '待機中');
-      }
-    }
-
-    function submitTextInput() {
-      const val = textInput.value.trim();
-      if (!val) return;
-      unlockIOSAudio();
-      textInput.value = '';
-      handleUserMessage(val, false);
-    }
-
-    sendBtn.addEventListener('click', submitTextInput);
-    textInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') submitTextInput();
-    });
-
-    document.getElementById('clear-btn').addEventListener('click', () => {
-      stopLipSync();
-      window.speechSynthesis?.cancel();
-      chatHistory = [];
-      currentEmotion = 'normal';
-      setBaseEmotion('normal');
-      updateHistoryBadge();
-      userLine.textContent = 'あなた: （履歴をリセットしました）';
-      aiLine.textContent = '新しい話題でお話ししましょう！';
-    });
-
-    // ==========================================
-    // 7. 設定モーダル制御＆モデル・ボイス一覧取得
-    // ==========================================
     const modalBackdrop = document.getElementById('modal-backdrop');
     const apiKeyInput = document.getElementById('api-key-input');
     const modelSelect = document.getElementById('model-select');
@@ -1020,6 +585,47 @@
     const pitchVal = document.getElementById('pitch-val');
     const rateVal = document.getElementById('rate-val');
 
+    const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+    // ==========================================
+    // 3. 設定モーダル制御（最優先でイベント登録）
+    // ==========================================
+    function getJapaneseVoices() {
+      try {
+        if (!('speechSynthesis' in window) || typeof window.speechSynthesis.getVoices !== 'function') {
+          return [];
+        }
+        const list = window.speechSynthesis.getVoices() || [];
+        return Array.from(list).filter(v => v && typeof v.lang === 'string' && v.lang.toLowerCase().includes('ja'));
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function populateVoiceSelect() {
+      try {
+        if (!voiceSelect) return;
+        const jpVoices = getJapaneseVoices();
+        const savedVoiceName = localStorage.getItem(STORAGE_KEYS.VOICE) || '';
+
+        voiceSelect.innerHTML = '<option value="">スマホ本体の設定をそのまま使用（推奨）</option>';
+        jpVoices.forEach(v => {
+          const opt = document.createElement('option');
+          opt.value = v.name || '';
+          opt.textContent = `${v.name} (${v.lang})`;
+          voiceSelect.appendChild(opt);
+        });
+
+        if (savedVoiceName && jpVoices.some(v => v.name === savedVoiceName)) {
+          voiceSelect.value = savedVoiceName;
+        } else {
+          voiceSelect.value = '';
+        }
+      } catch (e) {
+        console.warn('populateVoiceSelect skipped:', e);
+      }
+    }
+
     function updateCharCount() {
       charCount.textContent = `${personaInput.value.length}文字`;
     }
@@ -1028,7 +634,97 @@
       customModelInput.style.display = modelSelect.value === '__custom__' ? 'block' : 'none';
     }
 
+    function openModal() {
+      // 最優先でモーダル画面を表示し、後続処理のエラーで開かなくなるのを防止
+      modalBackdrop.classList.add('open');
+
+      try {
+        apiKeyInput.value = localStorage.getItem(STORAGE_KEYS.API_KEY) || '';
+        const savedModel = localStorage.getItem(STORAGE_KEYS.MODEL) || DEFAULT_MODEL;
+
+        const existsInSelect = Array.from(modelSelect.options).some(o => o.value === savedModel);
+        if (existsInSelect) {
+          modelSelect.value = savedModel;
+        } else {
+          modelSelect.value = '__custom__';
+          customModelInput.value = savedModel;
+        }
+        toggleCustomModelInput();
+
+        personaInput.value = localStorage.getItem(STORAGE_KEYS.PERSONA) || DEFAULT_PERSONA;
+        pitchSlider.value = localStorage.getItem(STORAGE_KEYS.PITCH) || '1.00';
+        rateSlider.value = localStorage.getItem(STORAGE_KEYS.RATE) || '1.00';
+        pitchVal.textContent = parseFloat(pitchSlider.value).toFixed(2);
+        rateVal.textContent = parseFloat(rateSlider.value).toFixed(2);
+        updateCharCount();
+        populateVoiceSelect();
+
+        if (apiKeyInput.value.trim()) {
+          fetchAvailableModels(true);
+        }
+      } catch (e) {
+        console.warn('Modal init warning:', e);
+      }
+    }
+
+    function closeModal() {
+      modalBackdrop.classList.remove('open');
+    }
+
+    document.getElementById('settings-btn').addEventListener('click', openModal);
+    document.getElementById('close-modal-btn').addEventListener('click', closeModal);
+    document.getElementById('cancel-btn').addEventListener('click', closeModal);
+
+    // モーダル外側の暗い背景タップでも閉じられるように対応
+    modalBackdrop.addEventListener('click', (e) => {
+      if (e.target === modalBackdrop) closeModal();
+    });
+
     modelSelect.addEventListener('change', toggleCustomModelInput);
+    personaInput.addEventListener('input', updateCharCount);
+    pitchSlider.addEventListener('input', () => {
+      pitchVal.textContent = parseFloat(pitchSlider.value).toFixed(2);
+    });
+    rateSlider.addEventListener('input', () => {
+      rateVal.textContent = parseFloat(rateSlider.value).toFixed(2);
+    });
+
+    document.getElementById('reset-persona-btn').addEventListener('click', () => {
+      personaInput.value = DEFAULT_PERSONA;
+      updateCharCount();
+    });
+
+    document.getElementById('reset-voice-btn').addEventListener('click', () => {
+      voiceSelect.value = '';
+      pitchSlider.value = '1.00';
+      rateSlider.value = '1.00';
+      pitchVal.textContent = '1.00';
+      rateVal.textContent = '1.00';
+    });
+
+    document.getElementById('test-voice-btn').addEventListener('click', () => {
+      localStorage.setItem(STORAGE_KEYS.VOICE, voiceSelect.value);
+      localStorage.setItem(STORAGE_KEYS.PITCH, pitchSlider.value);
+      localStorage.setItem(STORAGE_KEYS.RATE, rateSlider.value);
+      unlockIOSAudio();
+      speakText('こんにちは！スマホ本体の音声設定で話しています。');
+    });
+
+    document.getElementById('save-settings-btn').addEventListener('click', () => {
+      const selectedModel =
+        modelSelect.value === '__custom__'
+          ? (customModelInput.value.trim() || DEFAULT_MODEL)
+          : modelSelect.value;
+
+      localStorage.setItem(STORAGE_KEYS.API_KEY, apiKeyInput.value.replace(/\s+/g, ''));
+      localStorage.setItem(STORAGE_KEYS.MODEL, selectedModel);
+      localStorage.setItem(STORAGE_KEYS.PERSONA, personaInput.value.trim() || DEFAULT_PERSONA);
+      localStorage.setItem(STORAGE_KEYS.VOICE, voiceSelect.value);
+      localStorage.setItem(STORAGE_KEYS.PITCH, pitchSlider.value);
+      localStorage.setItem(STORAGE_KEYS.RATE, rateSlider.value);
+      closeModal();
+      aiLine.textContent = '設定を保存したよ！スマホ本体の声でお話しできるよ。';
+    });
 
     async function fetchAvailableModels(silent = false) {
       const key = apiKeyInput.value.replace(/\s+/g, '');
@@ -1059,94 +755,4 @@
 
         validModels.sort((a, b) => {
           const rank = (id) => {
-            if (id.includes('flash-lite')) return 0;
-            if (id.includes('flash')) return 1;
-            return 2;
-          };
-          const diff = rank(a.id) - rank(b.id);
-          if (diff !== 0) return diff;
-          return b.id.localeCompare(a.id);
-        });
-
-        const currentSaved = localStorage.getItem(STORAGE_KEYS.MODEL) || DEFAULT_MODEL;
-        modelSelect.innerHTML = '';
-
-        validModels.forEach(m => {
-          const opt = document.createElement('option');
-          opt.value = m.id;
-          opt.textContent = m.id.includes('lite') ? `${m.id}（高速推奨）` : m.id;
-          modelSelect.appendChild(opt);
-        });
-
-        const customOpt = document.createElement('option');
-        customOpt.value = '__custom__';
-        customOpt.textContent = '手動でモデル名を入力する...';
-        modelSelect.appendChild(customOpt);
-
-        if (validModels.some(m => m.id === currentSaved)) {
-          modelSelect.value = currentSaved;
-        } else {
-          modelSelect.value = validModels[0].id;
-        }
-        toggleCustomModelInput();
-        modelStatusText.textContent = `✅ ${validModels.length}件取得完了（lite系を選ぶと高速に応答します）。`;
-      } catch (err) {
-        modelStatusText.textContent = `⚠️ 一覧取得に失敗: ${err.message}`;
-      }
-    }
-
-    document.getElementById('fetch-models-btn').addEventListener('click', () => fetchAvailableModels(false));
-
-    function openModal() {
-      populateVoiceSelect();
-      apiKeyInput.value = localStorage.getItem(STORAGE_KEYS.API_KEY) || '';
-      const savedModel = localStorage.getItem(STORAGE_KEYS.MODEL) || DEFAULT_MODEL;
-
-      const existsInSelect = Array.from(modelSelect.options).some(o => o.value === savedModel);
-      if (existsInSelect) {
-        modelSelect.value = savedModel;
-      } else {
-        modelSelect.value = '__custom__';
-        customModelInput.value = savedModel;
-      }
-      toggleCustomModelInput();
-
-      personaInput.value = localStorage.getItem(STORAGE_KEYS.PERSONA) || DEFAULT_PERSONA;
-      pitchSlider.value = localStorage.getItem(STORAGE_KEYS.PITCH) || '1.00';
-      rateSlider.value = localStorage.getItem(STORAGE_KEYS.RATE) || '1.00';
-      pitchVal.textContent = parseFloat(pitchSlider.value).toFixed(2);
-      rateVal.textContent = parseFloat(rateSlider.value).toFixed(2);
-      updateCharCount();
-      modalBackdrop.classList.add('open');
-
-      if (apiKeyInput.value.trim()) {
-        fetchAvailableModels(true);
-      }
-    }
-
-    function closeModal() {
-      modalBackdrop.classList.remove('open');
-    }
-
-    document.getElementById('settings-btn').addEventListener('click', openModal);
-    document.getElementById('close-modal-btn').addEventListener('click', closeModal);
-    document.getElementById('cancel-btn').addEventListener('click', closeModal);
-
-    personaInput.addEventListener('input', updateCharCount);
-    pitchSlider.addEventListener('input', () => {
-      pitchVal.textContent = parseFloat(pitchSlider.value).toFixed(2);
-    });
-    rateSlider.addEventListener('input', () => {
-      rateVal.textContent = parseFloat(rateSlider.value).toFixed(2);
-    });
-
-    document.getElementById('reset-persona-btn').addEventListener('click', () => {
-      personaInput.value = DEFAULT_PERSONA;
-      updateCharCount();
-    });
-
-    document.getElementById('reset-voice-btn').addEventListener('click', () => {
-      voiceSelect.value = '';
-      pitchSlider.value = '1.00';
-      rateSlider.value = '1.00';
-      pitchVal.textContent =
+            if (
