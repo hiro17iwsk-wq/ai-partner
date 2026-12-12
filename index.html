@@ -408,7 +408,7 @@
 
     <div class="dialogue-box">
       <div class="user-line" id="user-line">あなた: （ボタンを押して話しかけてください）</div>
-      <div class="ai-line" id="ai-line">こんにちは！右上の「⚙️ 設定」から声質やAPIキーを確認してね。</div>
+      <div class="ai-line" id="ai-line">こんにちは！右上の「⚙️ 設定」からAPIキーを確認してね。</div>
     </div>
   </main>
 
@@ -451,38 +451,39 @@
 
       <div class="field">
         <label>
-          <span>3. 属性・口調プロンプト（自然な読み上げ対応）</span>
+          <span>3. 属性・口調プロンプト</span>
           <span id="char-count">0文字</span>
         </label>
         <textarea id="persona-input"></textarea>
-        <button type="button" class="btn-secondary" id="reset-persona-btn" style="align-self: flex-end; padding: 4px 10px; font-size: 11px;">18歳女性テンプレートに戻す</button>
+        <button type="button" class="btn-secondary" id="reset-persona-btn" style="align-self: flex-end; padding: 4px 10px; font-size: 11px;">初期テンプレートに戻す</button>
       </div>
 
       <div class="field">
-        <label>4. 声の種類（端末内の日本語ボイス）</label>
+        <label>4. 声の種類（初期値：スマホ本体の設定を使用）</label>
         <select id="voice-select">
-          <option value="">自動選択（おすすめ日本語ボイス）</option>
+          <option value="">スマホ本体の設定をそのまま使用（推奨）</option>
         </select>
-        <div class="helper-text">※iPhoneは「設定＞アクセシビリティ＞読み上げコンテンツ＞声＞日本語」でO-renやKyokoの「拡張」を入れると劇的に自然になります。</div>
+        <div class="helper-text">※空欄のままにすると、iPhoneの「設定＞アクセシビリティ＞読み上げコンテンツ＞声」やAndroidの「テキスト読み上げ」の設定がそのまま適用されます。</div>
       </div>
 
       <div class="field">
         <label>
-          <span>5. 声の高さ（Pitch / 18歳女性目安: 1.18）</span>
-          <span id="pitch-val">1.18</span>
+          <span>5. 声の高さ（1.00 = スマホ標準のまま）</span>
+          <span id="pitch-val">1.00</span>
         </label>
         <div class="slider-row">
-          <input type="range" id="pitch-slider" min="0.6" max="1.5" step="0.02" value="1.18" />
+          <input type="range" id="pitch-slider" min="0.6" max="1.5" step="0.02" value="1.00" />
         </div>
       </div>
 
       <div class="field">
         <label>
-          <span>6. 話す速さ（Rate / 目安: 1.10）</span>
-          <span id="rate-val">1.10</span>
+          <span>6. 話す速さ（1.00 = スマホ標準のまま）</span>
+          <span id="rate-val">1.00</span>
         </label>
         <div class="slider-row">
-          <input type="range" id="rate-slider" min="0.7" max="1.5" step="0.02" value="1.10" />
+          <input type="range" id="rate-slider" min="0.7" max="1.5" step="0.02" value="1.00" />
+          <button type="button" class="btn-secondary" id="reset-voice-btn" style="padding: 6px 8px; font-size: 11px;">1.00に戻す</button>
           <button type="button" class="btn-secondary" id="test-voice-btn" style="padding: 6px 10px; font-size: 12px;">声テスト</button>
         </div>
       </div>
@@ -502,14 +503,13 @@
       API_KEY: 'agent_gemini_api_key',
       MODEL: 'agent_gemini_model_v3',
       PERSONA: 'agent_persona_prompt_v2',
-      VOICE: 'agent_voice_name',
-      PITCH: 'agent_voice_pitch_v2',
-      RATE: 'agent_voice_rate_v2'
+      VOICE: 'agent_voice_name_v3',
+      PITCH: 'agent_voice_pitch_v3',
+      RATE: 'agent_voice_rate_v3'
     };
 
     const DEFAULT_MODEL = 'gemini-flash-lite-latest';
 
-    // 18歳女性イメージ＆音声合成がたどたどしくならないよう句読点・ひらがな化を指示
     const DEFAULT_PERSONA =
       '役割:親しみやすい相棒 / 年齢:18歳 / 性別:女性 / 関係性:ユーザーの仲の良い後輩 / ' +
       '口調:明るく自然な敬語とタメ口まじり / ' +
@@ -632,7 +632,7 @@
     }
 
     // ==========================================
-    // 4. iOS Safari 音声ロック解除＆緩急リップシンク
+    // 4. iOS Safari 音声ロック解除＆スマホ標準音声そのまま再生
     // ==========================================
     function unlockIOSAudio() {
       if (!('speechSynthesis' in window)) return;
@@ -710,31 +710,11 @@
       }
     }
 
-    // 日本語ボイス一覧取得（女性・高品質ボイスを優先）
     function getJapaneseVoices() {
       if (!('speechSynthesis' in window)) return [];
       return window.speechSynthesis
         .getVoices()
         .filter(v => v.lang.toLowerCase().includes('ja'));
-    }
-
-    function selectBestJapaneseVoice() {
-      const jpVoices = getJapaneseVoices();
-      if (jpVoices.length === 0) return null;
-
-      const savedVoiceName = localStorage.getItem(STORAGE_KEYS.VOICE);
-      if (savedVoiceName) {
-        const matched = jpVoices.find(v => v.name === savedVoiceName);
-        if (matched) return matched;
-      }
-
-      // 自動選択時：女性声（O-ren / Kyoko / Google日本語 / Nanami / Haruka）を優先
-      const preferredKeywords = ['O-ren', 'Kyoko', 'Nanami', 'Haruka', 'Google', 'Siri'];
-      for (const kw of preferredKeywords) {
-        const found = jpVoices.find(v => v.name.includes(kw));
-        if (found) return found;
-      }
-      return jpVoices[0];
     }
 
     function populateVoiceSelect() {
@@ -743,7 +723,7 @@
       const jpVoices = getJapaneseVoices();
       const savedVoiceName = localStorage.getItem(STORAGE_KEYS.VOICE) || '';
 
-      voiceSelect.innerHTML = '<option value="">自動選択（おすすめの女性ボイス）</option>';
+      voiceSelect.innerHTML = '<option value="">スマホ本体の設定をそのまま使用（推奨）</option>';
       jpVoices.forEach(v => {
         const opt = document.createElement('option');
         opt.value = v.name;
@@ -751,8 +731,10 @@
         voiceSelect.appendChild(opt);
       });
 
-      if (jpVoices.some(v => v.name === savedVoiceName)) {
+      if (savedVoiceName && jpVoices.some(v => v.name === savedVoiceName)) {
         voiceSelect.value = savedVoiceName;
+      } else {
+        voiceSelect.value = '';
       }
     }
 
@@ -766,7 +748,6 @@
       if (!('speechSynthesis' in window) || !text) return;
       window.speechSynthesis.cancel();
 
-      // 読み上げ用の整形（記号除去＆三点リーダーを自然な読点に変換）
       const cleanSpeech = text
         .replace(/[*#`]/g, '')
         .replace(/…+/g, '、')
@@ -775,11 +756,18 @@
       const utterance = new SpeechSynthesisUtterance(cleanSpeech);
       utterance.lang = 'ja-JP';
 
-      const jpVoice = selectBestJapaneseVoice();
-      if (jpVoice) utterance.voice = jpVoice;
+      // 手動で特定ボイスが選ばれている場合のみ上書きし、未選択時はOS本体のデフォルト設定をそのまま使用
+      const savedVoiceName = localStorage.getItem(STORAGE_KEYS.VOICE) || '';
+      if (savedVoiceName) {
+        const matched = getJapaneseVoices().find(v => v.name === savedVoiceName);
+        if (matched) utterance.voice = matched;
+      }
 
-      utterance.pitch = parseFloat(localStorage.getItem(STORAGE_KEYS.PITCH) || '1.18');
-      utterance.rate = parseFloat(localStorage.getItem(STORAGE_KEYS.RATE) || '1.10');
+      // 1.00 のときは加工せずOS標準の高さ・速度そのままを適用
+      const pitch = parseFloat(localStorage.getItem(STORAGE_KEYS.PITCH) || '1.00');
+      const rate = parseFloat(localStorage.getItem(STORAGE_KEYS.RATE) || '1.00');
+      if (pitch !== 1.0) utterance.pitch = pitch;
+      if (rate !== 1.0) utterance.rate = rate;
 
       currentUtterance = utterance;
 
@@ -957,9 +945,9 @@
         const rawReply = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
         if (!rawReply) throw new Error('応答が空でした。');
 
-        const tagMatch = rawReply.match(/^\[(normal|joy|surprise|think)\]\s*/i);
+        const tagMatch = rawReply.match(/^[(normal|joy|surprise|think)]\s*/i);
         currentEmotion = tagMatch ? tagMatch[1].toLowerCase() : 'normal';
-        const cleanReply = rawReply.replace(/^\[(normal|joy|surprise|think)\]\s*/i, '').trim();
+        const cleanReply = rawReply.replace(/^[(normal|joy|surprise|think)]\s*/i, '').trim();
 
         chatHistory.push({ role: 'user', parts: [{ text: userText }] });
         chatHistory.push({ role: 'model', parts: [{ text: rawReply }] });
@@ -1124,8 +1112,8 @@
       toggleCustomModelInput();
 
       personaInput.value = localStorage.getItem(STORAGE_KEYS.PERSONA) || DEFAULT_PERSONA;
-      pitchSlider.value = localStorage.getItem(STORAGE_KEYS.PITCH) || '1.18';
-      rateSlider.value = localStorage.getItem(STORAGE_KEYS.RATE) || '1.10';
+      pitchSlider.value = localStorage.getItem(STORAGE_KEYS.PITCH) || '1.00';
+      rateSlider.value = localStorage.getItem(STORAGE_KEYS.RATE) || '1.00';
       pitchVal.textContent = parseFloat(pitchSlider.value).toFixed(2);
       rateVal.textContent = parseFloat(rateSlider.value).toFixed(2);
       updateCharCount();
@@ -1157,33 +1145,8 @@
       updateCharCount();
     });
 
-    document.getElementById('test-voice-btn').addEventListener('click', () => {
-      localStorage.setItem(STORAGE_KEYS.VOICE, voiceSelect.value);
-      localStorage.setItem(STORAGE_KEYS.PITCH, pitchSlider.value);
-      localStorage.setItem(STORAGE_KEYS.RATE, rateSlider.value);
-      unlockIOSAudio();
-      speakText('こんにちは！今日の調子はどうですか？なんでも話しかけてくださいね。');
-    });
-
-    document.getElementById('save-settings-btn').addEventListener('click', () => {
-      const selectedModel =
-        modelSelect.value === '__custom__'
-          ? (customModelInput.value.trim() || DEFAULT_MODEL)
-          : modelSelect.value;
-
-      localStorage.setItem(STORAGE_KEYS.API_KEY, apiKeyInput.value.replace(/\s+/g, ''));
-      localStorage.setItem(STORAGE_KEYS.MODEL, selectedModel);
-      localStorage.setItem(STORAGE_KEYS.PERSONA, personaInput.value.trim() || DEFAULT_PERSONA);
-      localStorage.setItem(STORAGE_KEYS.VOICE, voiceSelect.value);
-      localStorage.setItem(STORAGE_KEYS.PITCH, pitchSlider.value);
-      localStorage.setItem(STORAGE_KEYS.RATE, rateSlider.value);
-      closeModal();
-      aiLine.textContent = '設定を保存したよ！下のボタンを押して話しかけてみてね。';
-    });
-
-    if (localStorage.getItem(STORAGE_KEYS.API_KEY)) {
-      aiLine.textContent = '準備完了だよ！下のマイクボタンを押して話しかけてね。';
-    }
-  </script>
-</body>
-</html>
+    document.getElementById('reset-voice-btn').addEventListener('click', () => {
+      voiceSelect.value = '';
+      pitchSlider.value = '1.00';
+      rateSlider.value = '1.00';
+      pitchVal.textContent =
