@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0f172a" />
-  <title>AI Partner</title>
+  <title>AI Partner v4</title>
   <style>
     :root {
       --bg-color: #0f172a;
@@ -44,25 +44,25 @@
       align-items: center;
       justify-content: space-between;
       padding: 10px 14px;
-      z-index: 30;
+      z-index: 50;
     }
 
     .status-group {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     .badge {
       background: var(--panel-bg);
       border: 1px solid var(--border);
-      padding: 4px 10px;
+      padding: 4px 9px;
       border-radius: 999px;
       font-size: 12px;
       color: var(--text-sub);
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       backdrop-filter: blur(8px);
     }
 
@@ -80,7 +80,7 @@
       display: flex;
       gap: 8px;
       position: relative;
-      z-index: 35;
+      z-index: 60;
     }
 
     .icon-btn {
@@ -88,10 +88,12 @@
       border: 1px solid var(--border);
       color: var(--text-main);
       border-radius: 10px;
-      padding: 8px 12px;
+      padding: 9px 13px;
       font-size: 13px;
+      font-weight: 600;
       cursor: pointer;
       touch-action: manipulation;
+      pointer-events: auto;
       backdrop-filter: blur(8px);
     }
     .icon-btn:active { opacity: 0.7; }
@@ -217,7 +219,7 @@
       max-width: 512px;
       width: 100%;
       margin: 0 auto;
-      z-index: 10;
+      z-index: 20;
     }
 
     .mic-btn {
@@ -277,12 +279,12 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(2, 6, 23, 0.85);
+      background: rgba(2, 6, 23, 0.88);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 16px;
-      z-index: 100;
+      z-index: 9999;
     }
     .modal-backdrop.open { display: flex; }
 
@@ -399,10 +401,11 @@
         <span id="status-text">待機中</span>
       </div>
       <div class="badge" id="history-badge">履歴 0/3</div>
+      <div class="badge" style="color:#38bdf8; font-weight:700;">v4</div>
     </div>
     <div class="header-actions">
-      <button type="button" class="icon-btn" id="clear-btn" title="会話履歴をリセット">履歴クリア</button>
-      <button type="button" class="icon-btn" id="settings-btn">⚙️ 設定</button>
+      <button type="button" class="icon-btn" id="clear-btn" onclick="window.clearChatHistory && window.clearChatHistory()">履歴クリア</button>
+      <button type="button" class="icon-btn" id="settings-btn" onclick="window.openSettingsModal()">⚙️ 設定</button>
     </div>
   </header>
 
@@ -429,11 +432,11 @@
   </footer>
 
   <!-- 設定モーダル -->
-  <div class="modal-backdrop" id="modal-backdrop">
+  <div class="modal-backdrop" id="modal-backdrop" onclick="if(event.target===this) window.closeSettingsModal();">
     <div class="modal">
       <h2>
-        <span>エージェント設定</span>
-        <button type="button" class="icon-btn" id="close-modal-btn">✕</button>
+        <span>エージェント設定（v4）</span>
+        <button type="button" class="icon-btn" id="close-modal-btn" onclick="window.closeSettingsModal()">✕</button>
       </h2>
 
       <div class="field">
@@ -497,16 +500,45 @@
       </div>
 
       <div class="modal-footer">
-        <button type="button" class="btn-secondary" id="cancel-btn">キャンセル</button>
+        <button type="button" class="btn-secondary" id="cancel-btn" onclick="window.closeSettingsModal()">キャンセル</button>
         <button type="button" class="btn-primary" id="save-settings-btn">保存する</button>
       </div>
     </div>
   </div>
 
+  <!-- 最優先・独立スクリプト：設定画面の開閉を100%保証 -->
   <script>
-    // ==========================================
-    // 1. 初期設定・定数
-    // ==========================================
+    window.openSettingsModal = function() {
+      var backdrop = document.getElementById('modal-backdrop');
+      if (backdrop) {
+        backdrop.style.display = 'flex';
+        backdrop.classList.add('open');
+      }
+      if (typeof window.initModalFields === 'function') {
+        try {
+          window.initModalFields();
+        } catch (e) {
+          console.warn('initModalFields error:', e);
+        }
+      }
+    };
+
+    window.closeSettingsModal = function() {
+      var backdrop = document.getElementById('modal-backdrop');
+      if (backdrop) {
+        backdrop.style.display = 'none';
+        backdrop.classList.remove('open');
+      }
+    };
+
+    window.onerror = function(msg) {
+      var el = document.getElementById('ai-line');
+      if (el) el.textContent = '画面エラー: ' + msg;
+    };
+  </script>
+
+  <!-- メインスクリプト -->
+  <script>
     const STORAGE_KEYS = {
       API_KEY: 'agent_gemini_api_key',
       MODEL: 'agent_gemini_model_v3',
@@ -545,9 +577,6 @@
         </svg>`
       );
 
-    // ==========================================
-    // 2. 状態管理・DOM取得
-    // ==========================================
     let chatHistory = [];
     let currentEmotion = 'normal';
     let lipSyncTimeout = null;
@@ -558,7 +587,6 @@
     let currentUtterance = null;
     let isRecording = false;
     let isProcessing = false;
-    let audioUnlocked = false;
 
     const avatarBase = document.getElementById('avatar-base');
     const avatarOverlay = document.getElementById('avatar-overlay');
@@ -572,7 +600,6 @@
     const textInput = document.getElementById('text-input');
     const sendBtn = document.getElementById('send-btn');
 
-    const modalBackdrop = document.getElementById('modal-backdrop');
     const apiKeyInput = document.getElementById('api-key-input');
     const modelSelect = document.getElementById('model-select');
     const customModelInput = document.getElementById('custom-model-input');
@@ -587,172 +614,10 @@
 
     const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
-    // ==========================================
-    // 3. 設定モーダル制御（最優先でイベント登録）
-    // ==========================================
     function getJapaneseVoices() {
       try {
         if (!('speechSynthesis' in window) || typeof window.speechSynthesis.getVoices !== 'function') {
           return [];
         }
         const list = window.speechSynthesis.getVoices() || [];
-        return Array.from(list).filter(v => v && typeof v.lang === 'string' && v.lang.toLowerCase().includes('ja'));
-      } catch (e) {
-        return [];
-      }
-    }
-
-    function populateVoiceSelect() {
-      try {
-        if (!voiceSelect) return;
-        const jpVoices = getJapaneseVoices();
-        const savedVoiceName = localStorage.getItem(STORAGE_KEYS.VOICE) || '';
-
-        voiceSelect.innerHTML = '<option value="">スマホ本体の設定をそのまま使用（推奨）</option>';
-        jpVoices.forEach(v => {
-          const opt = document.createElement('option');
-          opt.value = v.name || '';
-          opt.textContent = `${v.name} (${v.lang})`;
-          voiceSelect.appendChild(opt);
-        });
-
-        if (savedVoiceName && jpVoices.some(v => v.name === savedVoiceName)) {
-          voiceSelect.value = savedVoiceName;
-        } else {
-          voiceSelect.value = '';
-        }
-      } catch (e) {
-        console.warn('populateVoiceSelect skipped:', e);
-      }
-    }
-
-    function updateCharCount() {
-      charCount.textContent = `${personaInput.value.length}文字`;
-    }
-
-    function toggleCustomModelInput() {
-      customModelInput.style.display = modelSelect.value === '__custom__' ? 'block' : 'none';
-    }
-
-    function openModal() {
-      // 最優先でモーダル画面を表示し、後続処理のエラーで開かなくなるのを防止
-      modalBackdrop.classList.add('open');
-
-      try {
-        apiKeyInput.value = localStorage.getItem(STORAGE_KEYS.API_KEY) || '';
-        const savedModel = localStorage.getItem(STORAGE_KEYS.MODEL) || DEFAULT_MODEL;
-
-        const existsInSelect = Array.from(modelSelect.options).some(o => o.value === savedModel);
-        if (existsInSelect) {
-          modelSelect.value = savedModel;
-        } else {
-          modelSelect.value = '__custom__';
-          customModelInput.value = savedModel;
-        }
-        toggleCustomModelInput();
-
-        personaInput.value = localStorage.getItem(STORAGE_KEYS.PERSONA) || DEFAULT_PERSONA;
-        pitchSlider.value = localStorage.getItem(STORAGE_KEYS.PITCH) || '1.00';
-        rateSlider.value = localStorage.getItem(STORAGE_KEYS.RATE) || '1.00';
-        pitchVal.textContent = parseFloat(pitchSlider.value).toFixed(2);
-        rateVal.textContent = parseFloat(rateSlider.value).toFixed(2);
-        updateCharCount();
-        populateVoiceSelect();
-
-        if (apiKeyInput.value.trim()) {
-          fetchAvailableModels(true);
-        }
-      } catch (e) {
-        console.warn('Modal init warning:', e);
-      }
-    }
-
-    function closeModal() {
-      modalBackdrop.classList.remove('open');
-    }
-
-    document.getElementById('settings-btn').addEventListener('click', openModal);
-    document.getElementById('close-modal-btn').addEventListener('click', closeModal);
-    document.getElementById('cancel-btn').addEventListener('click', closeModal);
-
-    // モーダル外側の暗い背景タップでも閉じられるように対応
-    modalBackdrop.addEventListener('click', (e) => {
-      if (e.target === modalBackdrop) closeModal();
-    });
-
-    modelSelect.addEventListener('change', toggleCustomModelInput);
-    personaInput.addEventListener('input', updateCharCount);
-    pitchSlider.addEventListener('input', () => {
-      pitchVal.textContent = parseFloat(pitchSlider.value).toFixed(2);
-    });
-    rateSlider.addEventListener('input', () => {
-      rateVal.textContent = parseFloat(rateSlider.value).toFixed(2);
-    });
-
-    document.getElementById('reset-persona-btn').addEventListener('click', () => {
-      personaInput.value = DEFAULT_PERSONA;
-      updateCharCount();
-    });
-
-    document.getElementById('reset-voice-btn').addEventListener('click', () => {
-      voiceSelect.value = '';
-      pitchSlider.value = '1.00';
-      rateSlider.value = '1.00';
-      pitchVal.textContent = '1.00';
-      rateVal.textContent = '1.00';
-    });
-
-    document.getElementById('test-voice-btn').addEventListener('click', () => {
-      localStorage.setItem(STORAGE_KEYS.VOICE, voiceSelect.value);
-      localStorage.setItem(STORAGE_KEYS.PITCH, pitchSlider.value);
-      localStorage.setItem(STORAGE_KEYS.RATE, rateSlider.value);
-      unlockIOSAudio();
-      speakText('こんにちは！スマホ本体の音声設定で話しています。');
-    });
-
-    document.getElementById('save-settings-btn').addEventListener('click', () => {
-      const selectedModel =
-        modelSelect.value === '__custom__'
-          ? (customModelInput.value.trim() || DEFAULT_MODEL)
-          : modelSelect.value;
-
-      localStorage.setItem(STORAGE_KEYS.API_KEY, apiKeyInput.value.replace(/\s+/g, ''));
-      localStorage.setItem(STORAGE_KEYS.MODEL, selectedModel);
-      localStorage.setItem(STORAGE_KEYS.PERSONA, personaInput.value.trim() || DEFAULT_PERSONA);
-      localStorage.setItem(STORAGE_KEYS.VOICE, voiceSelect.value);
-      localStorage.setItem(STORAGE_KEYS.PITCH, pitchSlider.value);
-      localStorage.setItem(STORAGE_KEYS.RATE, rateSlider.value);
-      closeModal();
-      aiLine.textContent = '設定を保存したよ！スマホ本体の声でお話しできるよ。';
-    });
-
-    async function fetchAvailableModels(silent = false) {
-      const key = apiKeyInput.value.replace(/\s+/g, '');
-      if (!key) {
-        if (!silent) modelStatusText.textContent = '⚠️ 先に上の欄へAPIキーを入力してください。';
-        return;
-      }
-
-      modelStatusText.textContent = '🔄 利用可能なモデル一覧を取得中...';
-      try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
-        const data = await res.json();
-        if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
-
-        const validModels = (data.models || [])
-          .filter(m =>
-            Array.isArray(m.supportedGenerationMethods) &&
-            m.supportedGenerationMethods.includes('generateContent') &&
-            m.name.includes('gemini')
-          )
-          .map(m => ({
-            id: m.name.replace(/^models\//, '')
-          }));
-
-        if (validModels.length === 0) {
-          throw new Error('利用可能なモデルが見つかりませんでした。');
-        }
-
-        validModels.sort((a, b) => {
-          const rank = (id) => {
-            if (
+        return Array.from(list).filter(v => v && typeof v.lang === 'string' && v.
