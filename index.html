@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#e0f2fe" />
-  <title>AI Partner v11</title>
+  <title>AI Partner v12</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -116,22 +116,18 @@
     #avatar-normal2 {
       z-index: 2;
       opacity: 0;
-      transition: opacity 0.35s ease-in-out;
+      transition: opacity 0.25s ease-in-out;
     }
     #avatar-normal2.visible { opacity: 1; }
     #avatar-blink {
       z-index: 3;
       opacity: 0;
-      transition: opacity 0.11s ease-out;
     }
-    #avatar-blink.closing {
-      opacity: 1;
-      transition: opacity 0.065s ease-in;
-    }
+    #avatar-blink.closing { opacity: 1; }
     #avatar-talk {
       z-index: 4;
       opacity: 0;
-      transition: opacity 0.07s ease-in-out;
+      transition: opacity 0.06s ease-in-out;
     }
     #avatar-talk.visible { opacity: 1; }
     @keyframes breathe { 0%,100% { transform: translateY(0) scale(1.01); } 50% { transform: translateY(-3px) scale(1.02); } }
@@ -279,7 +275,7 @@
       <div class="badge"><span id="status-dot" class="dot"></span><span id="status-text">待機中</span></div>
       <div class="badge" id="history-badge">0/10</div>
       <div class="badge" id="emotion-badge" style="color:#0369a1;">normal</div>
-      <div class="badge" style="color:#0284c7;font-weight:800;">v11</div>
+      <div class="badge" style="color:#0284c7;font-weight:800;">v12</div>
     </div>
     <div class="header-actions">
       <button type="button" class="icon-btn" onclick="clearHistory()">履歴クリア</button>
@@ -313,7 +309,7 @@
   <div class="modal-backdrop" id="modal-backdrop" onclick="if(event.target===this)closeSettings();">
     <div class="modal">
       <h2>
-        <span>エージェント設定（v11）</span>
+        <span>エージェント設定（v12）</span>
         <button type="button" class="icon-btn" onclick="closeSettings()">✕</button>
       </h2>
 
@@ -377,7 +373,7 @@
       VOICE: 'agent_voice_name_v3', PITCH: 'agent_voice_pitch_v3', RATE: 'agent_voice_rate_v3'
     };
     var DEFAULT_MODEL = 'gemini-flash-lite-latest';
-    var DEFAULT_PERSONA = '役割:親しみやすい相棒 / 年齢:18歳 / 性別:女性 / 関係性:ユーザーの仲の良い後輩 / 口調:明るく自然な敬語とタメ口まじり / 感情表現ルール:返答の文頭に必ず[normal][joy][surprise][think][angry][tilt][shy][sad]のいずれか1つだけを付けること。会話のニュアンスに合わせて表情を豊かに切り替え、少し怒る・むくれるときは[angry]、質問されたり不思議に思うときは[tilt]、褒められたり照れるときは[shy]、悲しい・困ったときは[sad]を積極的に選ぶこと。 / 文字数と読み上げ:本文は1〜2文・60文字以内で簡潔に答え、息継ぎの位置に読点「、」を適切に入れ、難しい漢字はひらがなで書くこと。';
+    var DEFAULT_PERSONA = '役割:親しみやすい相棒 / 年齢:18歳 / 性別:女性 / 関係性:ユーザーの仲の良い後輩 / 口調:明るく自然な敬語とタメ口まじり / 文字数と読み上げ:本文は1〜2文・60文字以内で簡潔に答え、息継ぎの位置に読点「、」を適切に入れ、難しい漢字はひらがなで書くこと。';
 
     function $(id) { return document.getElementById(id); }
     function updateCharCount() { $('char-count').textContent = $('persona-input').value.length + '文字'; }
@@ -456,7 +452,7 @@
     }
   </script>
 
-  <!-- スクリプト2：モデル取得・アバター・自然まばたき・ノーマル2パターン・日時連動 -->
+  <!-- スクリプト2：モデル取得・アバター・自然まばたき・全表情強制連動 -->
   <script>
     var MAX_HISTORY = 20;
     var IMAGES = {
@@ -465,21 +461,24 @@
       sad: 'sad.webp', blink: 'blink.webp'
     };
     var FALLBACK_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><rect width="300" height="400" fill="#e0f2fe"/><circle cx="150" cy="145" r="56" fill="#0ea5e9" opacity="0.8"/><path d="M70 330 C70 250,230 250,230 330" fill="#0ea5e9" opacity="0.6"/><text x="150" y="370" font-size="13" fill="#0369a1" text-anchor="middle">normal.webp を配置してください</text></svg>');
-    var chatHistory = [], currentEmotion = 'normal', lipTimer = null, safeTimer = null;
-    var blinkTimer = null, normalSwitchTimer = null;
+    var chatHistory = [], currentEmotion = 'normal', lastRequestedEmotion = 'normal';
+    var lipTimer = null, safeTimer = null, blinkTimer = null, normalSwitchTimer = null;
     var isSpeaking = false, isRecording = false, isProcessing = false;
     var blinkImgOk = false, normal2ImgOk = false, isNormal2Active = false;
 
     function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
 
-    function getDateTimeContext() {
+    function buildSystemPrompt() {
+      var basePersona = localStorage.getItem(KEYS.PERSONA) || DEFAULT_PERSONA;
       var now = new Date();
       var days = ['日', '月', '火', '水', '木', '金', '土'];
       var hh = ('0' + now.getHours()).slice(-2);
       var mm = ('0' + now.getMinutes()).slice(-2);
       var h = now.getHours();
       var period = h < 5 ? '深夜' : (h < 11 ? '朝' : (h < 17 ? '昼' : (h < 22 ? '夜' : '深夜')));
-      return '【現在の日時情報】' + now.getFullYear() + '年' + (now.getMonth() + 1) + '月' + now.getDate() + '日（' + days[now.getDay()] + '曜日） ' + hh + '時' + mm + '分（時間帯:' + period + '）。挨拶や会話の中で、この日付・曜日・時間帯を自然に反映して返答すること。';
+      var dtInfo = '【現在の日時情報】' + now.getFullYear() + '年' + (now.getMonth() + 1) + '月' + now.getDate() + '日（' + days[now.getDay()] + '曜日） ' + hh + '時' + mm + '分（時間帯:' + period + '）。会話に日時や時間帯を自然に反映すること。';
+      var emotionRule = '【必須出力形式・表情タグ】返答の先頭には必ず半角で [normal] [joy] [surprise] [think] [angry] [tilt] [shy] [sad] のいずれか1つだけを付けること。ユーザーに表情を指示されたり感情が動く場面では必ず対応するタグを選ぶこと（照れ・褒められ・恥ずかしい=[shy]、少し怒る・むくれる=[angry]、首をかしげる・疑問・不思議=[tilt]、悲しい・困る=[sad]、嬉しい・楽しい=[joy]、驚き=[surprise]、考え中=[think]）。';
+      return basePersona + '\n\n' + dtInfo + '\n\n' + emotionRule;
     }
 
     async function fetchModels(silent) {
@@ -513,7 +512,6 @@
       } catch (e) { st.textContent = '⚠️ 取得失敗: ' + e.message; }
     }
 
-    // blink.webp と normal2.webp の存在チェック
     (function checkOptionalImages() {
       var bImg = new Image();
       bImg.onload = function() { blinkImgOk = true; };
@@ -527,11 +525,14 @@
     })();
 
     $('avatar-base').onerror = function() {
-      var cur = $('avatar-base').src;
-      if (cur.indexOf(IMAGES.normal) === -1 && cur.indexOf('data:') !== 0) {
-        $('avatar-base').src = IMAGES.normal;
-      } else if (cur.indexOf('data:') !== 0) {
-        $('avatar-base').src = FALLBACK_SVG;
+      var curAttr = $('avatar-base').getAttribute('src');
+      if (curAttr !== IMAGES.normal && curAttr.indexOf('data:') !== 0) {
+        if (lastRequestedEmotion !== 'normal') {
+          $('emotion-badge').textContent = lastRequestedEmotion + '(画像なし)';
+        }
+        $('avatar-base').setAttribute('src', IMAGES.normal);
+      } else if (curAttr.indexOf('data:') !== 0) {
+        $('avatar-base').setAttribute('src', FALLBACK_SVG);
       }
     };
     $('avatar-normal2').onerror = function() {
@@ -558,6 +559,7 @@
 
     function setEmotion(e) {
       var key = IMAGES[e] ? e : 'normal';
+      lastRequestedEmotion = key;
       $('emotion-badge').textContent = key;
       var targetFile = IMAGES[key];
       if ($('avatar-base').getAttribute('src') !== targetFile) {
@@ -569,22 +571,22 @@
       }
     }
 
-    // ノーマル2パターンのランダム切替（待機中のみ）
+    // ノーマル2パターンのランダム切替（normal.webpを約70%、normal2.webpを約30%表示）
     function scheduleNormalSwitch() {
       if (normalSwitchTimer) clearTimeout(normalSwitchTimer);
+      var delay = isNormal2Active ? (3500 + Math.random() * 2000) : (6500 + Math.random() * 4500);
       normalSwitchTimer = setTimeout(function() {
         if (currentEmotion === 'normal' && !isSpeaking && normal2ImgOk) {
-          var nextUseSecond = !isNormal2Active && (Math.random() < 0.55);
-          setNormalVariant(nextUseSecond);
+          setNormalVariant(!isNormal2Active && Math.random() < 0.45);
         } else {
           setNormalVariant(false);
         }
         scheduleNormalSwitch();
-      }, 5500 + Math.random() * 4500);
+      }, delay);
     }
     scheduleNormalSwitch();
 
-    // 自然なまばたき（口を閉じた normal.webp 表示中のみ実行）
+    // 自然な一瞬のまばたき（フェードなし・閉眼0.095秒・口を閉じたnormal.webp時のみ）
     function performSingleBlink(onDone) {
       if (isSpeaking || currentEmotion !== 'normal' || isNormal2Active || !blinkImgOk) {
         $('avatar-blink').classList.remove('closing');
@@ -595,26 +597,23 @@
       blinkEl.classList.add('closing');
       setTimeout(function() {
         blinkEl.classList.remove('closing');
-        setTimeout(function() {
-          if (onDone) onDone();
-        }, 120);
-      }, 115);
+        if (onDone) onDone();
+      }, 95);
     }
 
     function scheduleBlink() {
       if (blinkTimer) clearTimeout(blinkTimer);
       blinkTimer = setTimeout(function() {
         performSingleBlink(function() {
-          // 約20%の確率で人間らしい自然な2回連続まばたき
-          if (Math.random() < 0.2 && !isSpeaking && currentEmotion === 'normal' && !isNormal2Active && blinkImgOk) {
+          if (Math.random() < 0.16 && !isSpeaking && currentEmotion === 'normal' && !isNormal2Active && blinkImgOk) {
             setTimeout(function() {
               performSingleBlink(scheduleBlink);
-            }, 240);
+            }, 170);
           } else {
             scheduleBlink();
           }
         });
-      }, 3200 + Math.random() * 3400);
+      }, 3400 + Math.random() * 3600);
     }
     scheduleBlink();
 
@@ -698,8 +697,7 @@
       if (fromVoice) await sleep(350);
 
       var model = (localStorage.getItem(KEYS.MODEL) || DEFAULT_MODEL).trim().replace(/^models\//, '');
-      var basePersona = localStorage.getItem(KEYS.PERSONA) || DEFAULT_PERSONA;
-      var sys = basePersona + '\n\n' + getDateTimeContext();
+      var sys = buildSystemPrompt();
       var contents = chatHistory.slice(-MAX_HISTORY).concat([{ role: 'user', parts: [{ text: userText }] }]);
       var cfg = { maxOutputTokens: 220, temperature: 0.7 };
       if (model.indexOf('lite') === -1) cfg.thinkingConfig = { thinkingBudget: 0 };
@@ -711,10 +709,21 @@
         if (!res.ok) throw new Error((data.error && data.error.message) || ('HTTP ' + res.status));
         var raw = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts[0].text) || '';
         if (!raw) throw new Error('応答が空でした。');
-        var m = raw.match(/^\[(normal|joy|surprise|think|angry|tilt|shy|sad)\]\s*/i);
+
+        var normalizedRaw = raw.replace(/［/g, '[').replace(/］/g, ']');
+        var m = normalizedRaw.match(/^\[(normal|joy|surprise|think|angry|tilt|shy|sad)\]\s*/i);
         currentEmotion = m ? m[1].toLowerCase() : 'normal';
-        var reply = raw.replace(/^\[(normal|joy|surprise|think|angry|tilt|shy|sad)\]\s*/i, '').trim();
-        chatHistory.push({ role: 'user', parts: [{ text: userText }] }, { role: 'model', parts: [{ text: raw }] });
+        var reply = normalizedRaw.replace(/^\[(normal|joy|surprise|think|angry|tilt|shy|sad)\]\s*/i, '').trim();
+
+        // 直接指示された場合は確実に該当表情へ切り替える補助判定
+        if (currentEmotion === 'normal') {
+          if (/照れ|赤面|恥ずかし/.test(userText)) currentEmotion = 'shy';
+          else if (/怒っ|おこっ|むくれ|プンプン/.test(userText)) currentEmotion = 'angry';
+          else if (/首をかしげ|小首|不思議|疑問/.test(userText)) currentEmotion = 'tilt';
+          else if (/悲し|泣き|しょんぼり|落ち込/.test(userText)) currentEmotion = 'sad';
+        }
+
+        chatHistory.push({ role: 'user', parts: [{ text: userText }] }, { role: 'model', parts: [{ text: '[' + currentEmotion + '] ' + reply }] });
         if (chatHistory.length > MAX_HISTORY) chatHistory = chatHistory.slice(-MAX_HISTORY);
         $('history-badge').textContent = Math.floor(chatHistory.length / 2) + '/10';
         setEmotion(currentEmotion); $('ai-line').textContent = reply; speakText(reply);
