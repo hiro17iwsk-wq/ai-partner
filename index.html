@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#e0f2fe" />
-  <title>AI Partner v10</title>
+  <title>AI Partner v11</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
@@ -97,17 +97,10 @@
       position: relative;
       width: 100%;
       height: 100%;
-      animation: breathe 4.4s ease-in-out infinite;
+      animation: breathe 4.6s ease-in-out infinite;
     }
     .avatar-wrapper.speaking .avatar-stage {
       animation: talkSway 2.6s ease-in-out infinite;
-    }
-    .avatar-stage.fallback-blink {
-      animation: fallbackBlinkAnim 0.22s ease-in-out;
-    }
-    @keyframes fallbackBlinkAnim {
-      0%, 100% { transform: scaleY(1); }
-      50% { transform: scaleY(0.965); filter: brightness(0.95); }
     }
     .avatar-layer {
       position: absolute;
@@ -120,10 +113,27 @@
       pointer-events: none;
     }
     #avatar-base { z-index: 1; }
-    #avatar-talk { z-index: 2; opacity: 0; transition: opacity 0.07s ease-in-out; }
+    #avatar-normal2 {
+      z-index: 2;
+      opacity: 0;
+      transition: opacity 0.35s ease-in-out;
+    }
+    #avatar-normal2.visible { opacity: 1; }
+    #avatar-blink {
+      z-index: 3;
+      opacity: 0;
+      transition: opacity 0.11s ease-out;
+    }
+    #avatar-blink.closing {
+      opacity: 1;
+      transition: opacity 0.065s ease-in;
+    }
+    #avatar-talk {
+      z-index: 4;
+      opacity: 0;
+      transition: opacity 0.07s ease-in-out;
+    }
     #avatar-talk.visible { opacity: 1; }
-    #avatar-blink { z-index: 3; opacity: 0; transition: opacity 0.04s ease-in-out; }
-    #avatar-blink.visible { opacity: 1; }
     @keyframes breathe { 0%,100% { transform: translateY(0) scale(1.01); } 50% { transform: translateY(-3px) scale(1.02); } }
     @keyframes talkSway {
       0%,100% { transform: translateY(0) scale(1.015) rotate(0deg); }
@@ -269,7 +279,7 @@
       <div class="badge"><span id="status-dot" class="dot"></span><span id="status-text">待機中</span></div>
       <div class="badge" id="history-badge">0/10</div>
       <div class="badge" id="emotion-badge" style="color:#0369a1;">normal</div>
-      <div class="badge" style="color:#0284c7;font-weight:800;">v10</div>
+      <div class="badge" style="color:#0284c7;font-weight:800;">v11</div>
     </div>
     <div class="header-actions">
       <button type="button" class="icon-btn" onclick="clearHistory()">履歴クリア</button>
@@ -281,8 +291,9 @@
     <div class="avatar-wrapper" id="avatar-wrapper">
       <div class="avatar-stage" id="avatar-stage">
         <img id="avatar-base" class="avatar-layer" src="normal.webp" alt="Avatar" />
-        <img id="avatar-talk" class="avatar-layer" src="talk.webp" alt="Talk" />
+        <img id="avatar-normal2" class="avatar-layer" src="normal2.webp" alt="Normal 2" />
         <img id="avatar-blink" class="avatar-layer" src="blink.webp" alt="Blink" />
+        <img id="avatar-talk" class="avatar-layer" src="talk.webp" alt="Talk" />
       </div>
     </div>
     <div class="dialogue-box">
@@ -302,7 +313,7 @@
   <div class="modal-backdrop" id="modal-backdrop" onclick="if(event.target===this)closeSettings();">
     <div class="modal">
       <h2>
-        <span>エージェント設定（v10）</span>
+        <span>エージェント設定（v11）</span>
         <button type="button" class="icon-btn" onclick="closeSettings()">✕</button>
       </h2>
 
@@ -445,7 +456,7 @@
     }
   </script>
 
-  <!-- スクリプト2：モデル取得・アバター・まばたき・日時連動・API通信 -->
+  <!-- スクリプト2：モデル取得・アバター・自然まばたき・ノーマル2パターン・日時連動 -->
   <script>
     var MAX_HISTORY = 20;
     var IMAGES = {
@@ -454,8 +465,10 @@
       sad: 'sad.webp', blink: 'blink.webp'
     };
     var FALLBACK_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><rect width="300" height="400" fill="#e0f2fe"/><circle cx="150" cy="145" r="56" fill="#0ea5e9" opacity="0.8"/><path d="M70 330 C70 250,230 250,230 330" fill="#0ea5e9" opacity="0.6"/><text x="150" y="370" font-size="13" fill="#0369a1" text-anchor="middle">normal.webp を配置してください</text></svg>');
-    var chatHistory = [], currentEmotion = 'normal', lipTimer = null, safeTimer = null, blinkTimer = null;
-    var isSpeaking = false, isRecording = false, isProcessing = false, blinkImgOk = true;
+    var chatHistory = [], currentEmotion = 'normal', lipTimer = null, safeTimer = null;
+    var blinkTimer = null, normalSwitchTimer = null;
+    var isSpeaking = false, isRecording = false, isProcessing = false;
+    var blinkImgOk = false, normal2ImgOk = false, isNormal2Active = false;
 
     function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
 
@@ -500,6 +513,19 @@
       } catch (e) { st.textContent = '⚠️ 取得失敗: ' + e.message; }
     }
 
+    // blink.webp と normal2.webp の存在チェック
+    (function checkOptionalImages() {
+      var bImg = new Image();
+      bImg.onload = function() { blinkImgOk = true; };
+      bImg.onerror = function() { blinkImgOk = false; };
+      bImg.src = 'blink.webp';
+
+      var n2Img = new Image();
+      n2Img.onload = function() { normal2ImgOk = true; };
+      n2Img.onerror = function() { normal2ImgOk = false; };
+      n2Img.src = 'normal2.webp';
+    })();
+
     $('avatar-base').onerror = function() {
       var cur = $('avatar-base').src;
       if (cur.indexOf(IMAGES.normal) === -1 && cur.indexOf('data:') !== 0) {
@@ -508,11 +534,27 @@
         $('avatar-base').src = FALLBACK_SVG;
       }
     };
-    $('avatar-talk').onerror = function() { $('avatar-talk').classList.remove('visible'); };
+    $('avatar-normal2').onerror = function() {
+      normal2ImgOk = false;
+      isNormal2Active = false;
+      $('avatar-normal2').classList.remove('visible');
+    };
     $('avatar-blink').onerror = function() {
       blinkImgOk = false;
-      $('avatar-blink').classList.remove('visible');
+      $('avatar-blink').classList.remove('closing');
     };
+    $('avatar-talk').onerror = function() { $('avatar-talk').classList.remove('visible'); };
+
+    function setNormalVariant(useSecond) {
+      if (useSecond && normal2ImgOk && currentEmotion === 'normal' && !isSpeaking) {
+        $('avatar-blink').classList.remove('closing');
+        isNormal2Active = true;
+        $('avatar-normal2').classList.add('visible');
+      } else {
+        isNormal2Active = false;
+        $('avatar-normal2').classList.remove('visible');
+      }
+    }
 
     function setEmotion(e) {
       var key = IMAGES[e] ? e : 'normal';
@@ -521,37 +563,70 @@
       if ($('avatar-base').getAttribute('src') !== targetFile) {
         $('avatar-base').setAttribute('src', targetFile);
       }
+      if (key !== 'normal' || isSpeaking) {
+        $('avatar-blink').classList.remove('closing');
+        setNormalVariant(false);
+      }
+    }
+
+    // ノーマル2パターンのランダム切替（待機中のみ）
+    function scheduleNormalSwitch() {
+      if (normalSwitchTimer) clearTimeout(normalSwitchTimer);
+      normalSwitchTimer = setTimeout(function() {
+        if (currentEmotion === 'normal' && !isSpeaking && normal2ImgOk) {
+          var nextUseSecond = !isNormal2Active && (Math.random() < 0.55);
+          setNormalVariant(nextUseSecond);
+        } else {
+          setNormalVariant(false);
+        }
+        scheduleNormalSwitch();
+      }, 5500 + Math.random() * 4500);
+    }
+    scheduleNormalSwitch();
+
+    // 自然なまばたき（口を閉じた normal.webp 表示中のみ実行）
+    function performSingleBlink(onDone) {
+      if (isSpeaking || currentEmotion !== 'normal' || isNormal2Active || !blinkImgOk) {
+        $('avatar-blink').classList.remove('closing');
+        if (onDone) onDone();
+        return;
+      }
+      var blinkEl = $('avatar-blink');
+      blinkEl.classList.add('closing');
+      setTimeout(function() {
+        blinkEl.classList.remove('closing');
+        setTimeout(function() {
+          if (onDone) onDone();
+        }, 120);
+      }, 115);
     }
 
     function scheduleBlink() {
       if (blinkTimer) clearTimeout(blinkTimer);
       blinkTimer = setTimeout(function() {
-        var blinkEl = $('avatar-blink');
-        var stageEl = $('avatar-stage');
-        if (blinkImgOk && blinkEl && blinkEl.naturalWidth > 0) {
-          blinkEl.classList.add('visible');
-          setTimeout(function() {
-            blinkEl.classList.remove('visible');
+        performSingleBlink(function() {
+          // 約20%の確率で人間らしい自然な2回連続まばたき
+          if (Math.random() < 0.2 && !isSpeaking && currentEmotion === 'normal' && !isNormal2Active && blinkImgOk) {
+            setTimeout(function() {
+              performSingleBlink(scheduleBlink);
+            }, 240);
+          } else {
             scheduleBlink();
-          }, 220);
-        } else if (stageEl) {
-          stageEl.classList.add('fallback-blink');
-          setTimeout(function() {
-            stageEl.classList.remove('fallback-blink');
-            scheduleBlink();
-          }, 230);
-        } else {
-          scheduleBlink();
-        }
-      }, 2800 + Math.random() * 2400);
+          }
+        });
+      }, 3200 + Math.random() * 3400);
     }
     scheduleBlink();
 
     function setStatus(cls, label) { $('status-dot').className = 'dot ' + cls; $('status-text').textContent = label; }
 
     function startLipSync(text) {
-      stopLipSync(); isSpeaking = true;
-      $('avatar-wrapper').classList.add('speaking'); setStatus('speaking', '発話中');
+      stopLipSync();
+      isSpeaking = true;
+      $('avatar-blink').classList.remove('closing');
+      setNormalVariant(false);
+      $('avatar-wrapper').classList.add('speaking');
+      setStatus('speaking', '発話中');
       var i = 0, open = false, chars = Array.from(text || '');
       function step() {
         if (!isSpeaking) return;
