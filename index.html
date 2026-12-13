@@ -4,14 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#0f172a" />
-  <title>AI Partner v8</title>
+  <meta name="theme-color" content="#e0f2fe" />
+  <title>AI Partner v9</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
+      background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 55%, #dbeafe 100%);
+      color: #0f172a;
       height: 100dvh;
       display: flex;
       flex-direction: column;
@@ -25,22 +25,23 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 14px;
+      padding: 8px 12px;
     }
     .status-group, .header-actions {
       position: relative;
       z-index: 101;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
     }
     .badge {
-      background: rgba(30, 41, 59, 0.92);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      padding: 4px 9px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(14, 165, 233, 0.25);
+      padding: 4px 8px;
       border-radius: 999px;
-      font-size: 12px;
-      color: #94a3b8;
+      font-size: 11px;
+      color: #334155;
+      font-weight: 600;
       display: flex;
       align-items: center;
       gap: 5px;
@@ -48,20 +49,19 @@
     .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; }
     .dot.listening { background: #ef4444; animation: pulse 1s infinite; }
     .dot.thinking { background: #f59e0b; animation: pulse 0.8s infinite; }
-    .dot.speaking { background: #38bdf8; animation: pulse 0.6s infinite; }
+    .dot.speaking { background: #0284c7; animation: pulse 0.6s infinite; }
     .icon-btn {
       position: relative;
       z-index: 102;
-      background: #1e293b;
-      border: 1px solid rgba(148, 163, 184, 0.35);
-      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(14, 165, 233, 0.35);
+      color: #0369a1;
       border-radius: 10px;
-      padding: 9px 13px;
-      font-size: 13px;
-      font-weight: 600;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 700;
       cursor: pointer;
       touch-action: manipulation;
-      -webkit-user-select: none;
       user-select: none;
     }
     .icon-btn:active { opacity: 0.7; }
@@ -74,21 +74,34 @@
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      padding: 0 16px;
+      padding: 2px 14px;
+      min-height: 0;
     }
     .avatar-wrapper {
       position: relative;
-      width: min(74vw, 330px);
-      height: min(74vw, 330px);
-      border-radius: 28px;
+      aspect-ratio: 3 / 4;
+      height: min(51dvh, 450px);
+      max-width: 84vw;
+      border-radius: 24px;
       overflow: hidden;
-      border: 2px solid rgba(148, 163, 184, 0.25);
-      background: #1e293b;
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      background: #f0f9ff;
+      box-shadow: 0 10px 28px rgba(3, 105, 161, 0.16);
       transition: border-color 0.3s, box-shadow 0.3s;
     }
-    .avatar-wrapper.speaking { border-color: #38bdf8; box-shadow: 0 0 26px rgba(56, 189, 248, 0.35); }
-    .avatar-stage { position: relative; width: 100%; height: 100%; animation: breathe 4.4s ease-in-out infinite; }
-    .avatar-wrapper.speaking .avatar-stage { animation: talkSway 2.6s ease-in-out infinite; }
+    .avatar-wrapper.speaking {
+      border-color: #0ea5e9;
+      box-shadow: 0 0 24px rgba(14, 165, 233, 0.4);
+    }
+    .avatar-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      animation: breathe 4.4s ease-in-out infinite;
+    }
+    .avatar-wrapper.speaking .avatar-stage {
+      animation: talkSway 2.6s ease-in-out infinite;
+    }
     .avatar-layer {
       position: absolute;
       inset: 0;
@@ -99,81 +112,87 @@
       user-select: none;
       pointer-events: none;
     }
-    #avatar-overlay { opacity: 0; transition: opacity 0.09s ease-in-out; }
-    #avatar-overlay.visible { opacity: 1; }
-    @keyframes breathe { 0%,100% { transform: translateY(0) scale(1.01); } 50% { transform: translateY(-4px) scale(1.022); } }
+    #avatar-base { z-index: 1; }
+    #avatar-talk { z-index: 2; opacity: 0; transition: opacity 0.08s ease-in-out; }
+    #avatar-talk.visible { opacity: 1; }
+    #avatar-blink { z-index: 3; opacity: 0; transition: opacity 0.06s ease-in-out; }
+    #avatar-blink.visible { opacity: 1; }
+    @keyframes breathe { 0%,100% { transform: translateY(0) scale(1.01); } 50% { transform: translateY(-3px) scale(1.02); } }
     @keyframes talkSway {
       0%,100% { transform: translateY(0) scale(1.015) rotate(0deg); }
-      25% { transform: translateY(-3px) scale(1.024) rotate(-0.8deg); }
-      75% { transform: translateY(-2.5px) scale(1.025) rotate(0.8deg); }
+      25% { transform: translateY(-2.5px) scale(1.022) rotate(-0.7deg); }
+      75% { transform: translateY(-2px) scale(1.023) rotate(0.7deg); }
     }
     @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
     .dialogue-box {
       width: 100%;
       max-width: 480px;
-      margin-top: 14px;
-      background: rgba(30, 41, 59, 0.92);
-      border: 1px solid rgba(148, 163, 184, 0.25);
+      margin-top: 10px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(14, 165, 233, 0.25);
       border-radius: 16px;
-      padding: 12px 14px;
-      min-height: 88px;
+      padding: 10px 13px;
+      min-height: 76px;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      gap: 6px;
+      gap: 4px;
+      box-shadow: 0 4px 14px rgba(3, 105, 161, 0.08);
     }
-    .user-line { font-size: 12px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .ai-line { font-size: 15px; line-height: 1.5; color: #f8fafc; word-break: break-word; }
+    .user-line { font-size: 11px; color: #475569; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ai-line { font-size: 14px; line-height: 1.45; color: #0f172a; font-weight: 500; word-break: break-word; }
     footer {
       position: relative;
       z-index: 50;
-      padding: 10px 16px 14px;
+      padding: 8px 14px 12px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
       max-width: 512px;
       width: 100%;
       margin: 0 auto;
     }
     .mic-btn {
       width: 100%;
-      height: 52px;
-      border-radius: 16px;
+      height: 48px;
+      border-radius: 14px;
       border: none;
-      background: linear-gradient(135deg, #38bdf8, #2563eb);
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
       color: #fff;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
       cursor: pointer;
       touch-action: manipulation;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
     }
     .mic-btn.recording { background: linear-gradient(135deg, #ef4444, #dc2626); }
     .text-input-row { display: flex; width: 100%; gap: 8px; }
     .text-input-row input {
       flex: 1;
-      background: rgba(30, 41, 59, 0.92);
-      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(14, 165, 233, 0.3);
       border-radius: 12px;
-      padding: 10px 12px;
-      color: #f8fafc;
+      padding: 9px 12px;
+      color: #0f172a;
       font-size: 14px;
       outline: none;
     }
     .text-input-row button {
-      background: #334155;
-      color: #f8fafc;
-      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: #0284c7;
+      color: #fff;
+      border: none;
       border-radius: 12px;
       padding: 0 16px;
       font-size: 14px;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
       touch-action: manipulation;
     }
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(2, 6, 23, 0.92);
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(4px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -181,38 +200,40 @@
       z-index: 9999;
     }
     .modal {
-      background: #1e293b;
-      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: #ffffff;
+      border: 1px solid rgba(14, 165, 233, 0.3);
       border-radius: 20px;
       width: 100%;
       max-width: 440px;
       max-height: 88dvh;
       overflow-y: auto;
       padding: 20px;
+      color: #0f172a;
       display: flex;
       flex-direction: column;
       gap: 13px;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
     }
-    .modal h2 { font-size: 17px; display: flex; justify-content: space-between; align-items: center; }
+    .modal h2 { font-size: 17px; display: flex; justify-content: space-between; align-items: center; color: #0369a1; }
     .field { display: flex; flex-direction: column; gap: 5px; }
-    .field label { font-size: 12px; color: #94a3b8; display: flex; justify-content: space-between; }
+    .field label { font-size: 12px; color: #475569; font-weight: 600; display: flex; justify-content: space-between; }
     .field input[type="password"], .field input[type="text"], .field select, .field textarea {
-      background: #0f172a;
-      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
       border-radius: 10px;
       padding: 9px 11px;
-      color: #f8fafc;
+      color: #0f172a;
       font-size: 13px;
       font-family: inherit;
     }
-    .field textarea { min-height: 80px; resize: vertical; line-height: 1.4; }
+    .field textarea { min-height: 86px; resize: vertical; line-height: 1.4; }
     .inline-row, .slider-row, .modal-footer { display: flex; gap: 8px; align-items: center; }
     .inline-row select, .slider-row input[type="range"] { flex: 1; min-width: 0; }
-    .helper-text { font-size: 11px; color: #94a3b8; line-height: 1.4; }
+    .helper-text { font-size: 11px; color: #64748b; line-height: 1.4; }
     .btn-primary {
       flex: 1;
-      background: #38bdf8;
-      color: #0f172a;
+      background: #0284c7;
+      color: #ffffff;
       border: none;
       border-radius: 10px;
       padding: 11px;
@@ -222,12 +243,13 @@
       touch-action: manipulation;
     }
     .btn-secondary {
-      background: #334155;
-      color: #f8fafc;
+      background: #e2e8f0;
+      color: #1e293b;
       border: none;
       border-radius: 10px;
       padding: 9px 12px;
       font-size: 12px;
+      font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
       touch-action: manipulation;
@@ -238,8 +260,8 @@
   <header>
     <div class="status-group">
       <div class="badge"><span id="status-dot" class="dot"></span><span id="status-text">待機中</span></div>
-      <div class="badge" id="history-badge">履歴 0/3</div>
-      <div class="badge" style="color:#38bdf8;font-weight:700;">v8</div>
+      <div class="badge" id="history-badge">履歴 0/10</div>
+      <div class="badge" style="color:#0284c7;font-weight:800;">v9</div>
     </div>
     <div class="header-actions">
       <button type="button" class="icon-btn" onclick="clearHistory()">履歴クリア</button>
@@ -251,7 +273,8 @@
     <div class="avatar-wrapper" id="avatar-wrapper">
       <div class="avatar-stage">
         <img id="avatar-base" class="avatar-layer" src="normal.webp" alt="Avatar" />
-        <img id="avatar-overlay" class="avatar-layer" src="talk.webp" alt="Talk" />
+        <img id="avatar-talk" class="avatar-layer" src="talk.webp" alt="Talk" />
+        <img id="avatar-blink" class="avatar-layer" src="blink.webp" alt="Blink" />
       </div>
     </div>
     <div class="dialogue-box">
@@ -271,7 +294,7 @@
   <div class="modal-backdrop" id="modal-backdrop" onclick="if(event.target===this)closeSettings();">
     <div class="modal">
       <h2>
-        <span>エージェント設定（v8）</span>
+        <span>エージェント設定（v9）</span>
         <button type="button" class="icon-btn" onclick="closeSettings()">✕</button>
       </h2>
 
@@ -331,11 +354,11 @@
   <!-- スクリプト1：設定画面の開閉・保存・声テスト専用（独立） -->
   <script>
     var KEYS = {
-      KEY: 'agent_gemini_api_key', MODEL: 'agent_gemini_model_v3', PERSONA: 'agent_persona_prompt_v2',
+      KEY: 'agent_gemini_api_key', MODEL: 'agent_gemini_model_v3', PERSONA: 'agent_persona_prompt_v9',
       VOICE: 'agent_voice_name_v3', PITCH: 'agent_voice_pitch_v3', RATE: 'agent_voice_rate_v3'
     };
     var DEFAULT_MODEL = 'gemini-flash-lite-latest';
-    var DEFAULT_PERSONA = '役割:親しみやすい相棒 / 年齢:18歳 / 性別:女性 / 関係性:ユーザーの仲の良い後輩 / 口調:明るく自然な敬語とタメ口まじり / 制約:返答の先頭に必ず[normal][joy][surprise][think]のどれか1つだけを付け、本文は1〜2文・60文字以内で簡潔に答えること。音声で自然に読み上げられるよう、息継ぎの位置に読点「、」を適切に入れ、難しい漢字はひらがなで書くこと。';
+    var DEFAULT_PERSONA = '役割:親しみやすい相棒 / 年齢:18歳 / 性別:女性 / 関係性:ユーザーの仲の良い後輩 / 口調:明るく自然な敬語とタメ口まじり / 制約:返答の先頭に必ず[normal][joy][surprise][think][angry][tilt][shy][sad]のどれか1つだけを付け（少し怒るときは[angry]、疑問や不思議がるときは[tilt]、褒められたり恥ずかしいときは[shy]、悲しいときは[sad]を使う）、本文は1〜2文・60文字以内で簡潔に答えること。音声で自然に読み上げられるよう、息継ぎの位置に読点「、」を適切に入れ、難しい漢字はひらがなで書くこと。';
 
     function $(id) { return document.getElementById(id); }
     function updateCharCount() { $('char-count').textContent = $('persona-input').value.length + '文字'; }
@@ -362,9 +385,6 @@
 
     function openSettings() {
       $('modal-backdrop').style.display = 'flex';
-      if (!window.__APP_READY) {
-        $('model-status-text').textContent = '⚠️ コード後半が途中で切れています。index.htmlの末尾が</html>になっているか確認してください。';
-      }
       $('api-key-input').value = localStorage.getItem(KEYS.KEY) || '';
       var savedModel = localStorage.getItem(KEYS.MODEL) || DEFAULT_MODEL;
       var hasOpt = Array.prototype.slice.call($('model-select').options).some(function(o) { return o.value === savedModel; });
@@ -417,14 +437,30 @@
     }
   </script>
 
-  <!-- スクリプト2：モデル取得・アバター・音声会話・API通信 -->
+  <!-- スクリプト2：モデル取得・アバター・まばたき・日時連動・API通信 -->
   <script>
-    var IMAGES = { normal: 'normal.webp', talk: 'talk.webp', joy: 'joy.webp', surprise: 'surprise.webp', think: 'think.webp', blink: 'blink.webp' };
-    var FALLBACK_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><rect width="300" height="300" fill="#1e293b"/><circle cx="150" cy="115" r="52" fill="#38bdf8" opacity="0.85"/><path d="M75 265 C75 205,225 205,225 265" fill="#38bdf8" opacity="0.65"/><text x="150" y="285" font-size="13" fill="#94a3b8" text-anchor="middle">normal.webp を配置してください</text></svg>');
+    var MAX_HISTORY = 20;
+    var IMAGES = {
+      normal: 'normal.webp', talk: 'talk.webp', joy: 'joy.webp', surprise: 'surprise.webp',
+      think: 'think.webp', angry: 'angry.webp', tilt: 'tilt.webp', shy: 'shy.webp',
+      sad: 'sad.webp', blink: 'blink.webp'
+    };
+    var loadedMap = {};
+    var FALLBACK_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><rect width="300" height="400" fill="#e0f2fe"/><circle cx="150" cy="145" r="56" fill="#0ea5e9" opacity="0.8"/><path d="M70 330 C70 250,230 250,230 330" fill="#0ea5e9" opacity="0.6"/><text x="150" y="370" font-size="13" fill="#0369a1" text-anchor="middle">normal.webp を配置してください</text></svg>');
     var chatHistory = [], currentEmotion = 'normal', lipTimer = null, safeTimer = null, blinkTimer = null;
-    var hasBlink = false, isSpeaking = false, isRecording = false, isProcessing = false;
+    var isSpeaking = false, isRecording = false, isProcessing = false;
 
     function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
+
+    function getDateTimeContext() {
+      var now = new Date();
+      var days = ['日', '月', '火', '水', '木', '金', '土'];
+      var hh = ('0' + now.getHours()).slice(-2);
+      var mm = ('0' + now.getMinutes()).slice(-2);
+      var h = now.getHours();
+      var period = h < 5 ? '深夜' : (h < 11 ? '朝' : (h < 17 ? '昼' : (h < 22 ? '夜' : '深夜')));
+      return '【現在の日時情報】' + now.getFullYear() + '年' + (now.getMonth() + 1) + '月' + now.getDate() + '日（' + days[now.getDay()] + '曜日） ' + hh + '時' + mm + '分（時間帯:' + period + '）。挨拶や会話の中で、この日付・曜日・時間帯を自然に反映して返答すること。';
+    }
 
     async function fetchModels(silent) {
       var key = $('api-key-input').value.replace(/\s+/g, ''), st = $('model-status-text');
@@ -459,55 +495,64 @@
 
     Object.keys(IMAGES).forEach(function(k) {
       var img = new Image();
-      img.onload = function() { if (k === 'blink') { hasBlink = true; scheduleBlink(); } };
+      img.onload = function() {
+        loadedMap[k] = true;
+        if (k === 'blink') scheduleBlink();
+      };
+      img.onerror = function() { loadedMap[k] = false; };
       img.src = IMAGES[k];
     });
+
     $('avatar-base').onerror = function() {
       if ($('avatar-base').src.indexOf(IMAGES.normal) === -1 && $('avatar-base').src.indexOf('data:') !== 0) $('avatar-base').src = IMAGES.normal;
       else if ($('avatar-base').src.indexOf('data:') !== 0) $('avatar-base').src = FALLBACK_SVG;
     };
-    $('avatar-overlay').onerror = function() { $('avatar-overlay').classList.remove('visible'); };
+    $('avatar-talk').onerror = function() { $('avatar-talk').classList.remove('visible'); };
+    $('avatar-blink').onerror = function() { $('avatar-blink').classList.remove('visible'); };
 
     function setEmotion(e) {
-      var t = IMAGES[e] || IMAGES.normal;
+      var key = (loadedMap[e] !== false && IMAGES[e]) ? e : 'normal';
+      var t = IMAGES[key];
       if ($('avatar-base').src.indexOf(t) === -1) $('avatar-base').src = t;
     }
+
     function scheduleBlink() {
       if (blinkTimer) clearTimeout(blinkTimer);
-      if (!hasBlink) return;
+      if (!loadedMap.blink) return;
       blinkTimer = setTimeout(function() {
-        if (!isSpeaking && currentEmotion === 'normal') {
-          $('avatar-overlay').src = IMAGES.blink;
-          $('avatar-overlay').classList.add('visible');
-          setTimeout(function() { if (!isSpeaking) $('avatar-overlay').classList.remove('visible'); scheduleBlink(); }, 130);
-        } else scheduleBlink();
-      }, 3000 + Math.random() * 3000);
+        $('avatar-blink').classList.add('visible');
+        setTimeout(function() {
+          $('avatar-blink').classList.remove('visible');
+          scheduleBlink();
+        }, 130);
+      }, 2800 + Math.random() * 2800);
     }
+
     function setStatus(cls, label) { $('status-dot').className = 'dot ' + cls; $('status-text').textContent = label; }
 
     function startLipSync(text) {
       stopLipSync(); isSpeaking = true;
       $('avatar-wrapper').classList.add('speaking'); setStatus('speaking', '発話中');
-      if ($('avatar-overlay').src.indexOf(IMAGES.talk) === -1) $('avatar-overlay').src = IMAGES.talk;
       var i = 0, open = false, chars = Array.from(text || '');
       function step() {
         if (!isSpeaking) return;
         var ch = chars[i] || ''; i = (i + 1) % Math.max(1, chars.length);
         if ('、。！？!?… ,.\n'.indexOf(ch) !== -1) {
-          open = false; $('avatar-overlay').classList.remove('visible');
+          open = false; $('avatar-talk').classList.remove('visible');
           lipTimer = setTimeout(step, 240); return;
         }
         open = !open;
-        if (open) $('avatar-overlay').classList.add('visible'); else $('avatar-overlay').classList.remove('visible');
+        if (open) $('avatar-talk').classList.add('visible'); else $('avatar-talk').classList.remove('visible');
         lipTimer = setTimeout(step, 100 + Math.random() * 100);
       }
       step();
     }
+
     function stopLipSync() {
       isSpeaking = false;
       if (lipTimer) { clearTimeout(lipTimer); lipTimer = null; }
       if (safeTimer) { clearTimeout(safeTimer); safeTimer = null; }
-      $('avatar-overlay').classList.remove('visible');
+      $('avatar-talk').classList.remove('visible');
       $('avatar-wrapper').classList.remove('speaking');
       setEmotion(currentEmotion);
       if (!isRecording && !isProcessing) setStatus('', '待機中');
@@ -559,9 +604,10 @@
       if (fromVoice) await sleep(350);
 
       var model = (localStorage.getItem(KEYS.MODEL) || DEFAULT_MODEL).trim().replace(/^models\//, '');
-      var sys = localStorage.getItem(KEYS.PERSONA) || DEFAULT_PERSONA;
-      var contents = chatHistory.slice(-6).concat([{ role: 'user', parts: [{ text: userText }] }]);
-      var cfg = { maxOutputTokens: 200, temperature: 0.7 };
+      var basePersona = localStorage.getItem(KEYS.PERSONA) || DEFAULT_PERSONA;
+      var sys = basePersona + '\n\n' + getDateTimeContext();
+      var contents = chatHistory.slice(-MAX_HISTORY).concat([{ role: 'user', parts: [{ text: userText }] }]);
+      var cfg = { maxOutputTokens: 220, temperature: 0.7 };
       if (model.indexOf('lite') === -1) cfg.thinkingConfig = { thinkingBudget: 0 };
 
       try {
@@ -571,12 +617,12 @@
         if (!res.ok) throw new Error((data.error && data.error.message) || ('HTTP ' + res.status));
         var raw = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts[0].text) || '';
         if (!raw) throw new Error('応答が空でした。');
-        var m = raw.match(/^\[(normal|joy|surprise|think)\]\s*/i);
+        var m = raw.match(/^\[(normal|joy|surprise|think|angry|tilt|shy|sad)\]\s*/i);
         currentEmotion = m ? m[1].toLowerCase() : 'normal';
-        var reply = raw.replace(/^\[(normal|joy|surprise|think)\]\s*/i, '').trim();
+        var reply = raw.replace(/^\[(normal|joy|surprise|think|angry|tilt|shy|sad)\]\s*/i, '').trim();
         chatHistory.push({ role: 'user', parts: [{ text: userText }] }, { role: 'model', parts: [{ text: raw }] });
-        if (chatHistory.length > 6) chatHistory = chatHistory.slice(-6);
-        $('history-badge').textContent = '履歴 ' + Math.floor(chatHistory.length / 2) + '/3';
+        if (chatHistory.length > MAX_HISTORY) chatHistory = chatHistory.slice(-MAX_HISTORY);
+        $('history-badge').textContent = '履歴 ' + Math.floor(chatHistory.length / 2) + '/10';
         setEmotion(currentEmotion); $('ai-line').textContent = reply; speakText(reply);
       } catch (err) {
         currentEmotion = 'normal'; setEmotion('normal');
@@ -591,12 +637,11 @@
     function clearHistory() {
       stopLipSync(); if (window.speechSynthesis) window.speechSynthesis.cancel();
       chatHistory = []; currentEmotion = 'normal'; setEmotion('normal');
-      $('history-badge').textContent = '履歴 0/3';
+      $('history-badge').textContent = '履歴 0/10';
       $('user-line').textContent = 'あなた: （履歴をリセットしました）';
       $('ai-line').textContent = '新しい話題でお話ししましょう！';
     }
     if (localStorage.getItem(KEYS.KEY)) $('ai-line').textContent = '準備完了だよ！下のマイクボタンを押して話しかけてね。';
-    window.__APP_READY = true;
   </script>
 </body>
 </html>
