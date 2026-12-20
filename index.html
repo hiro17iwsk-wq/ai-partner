@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#e0f2fe" />
-  <title>AI Partner v16</title>
+  <title>AI Partner v17</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif; background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 55%, #dbeafe 100%); color: #0f172a; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
@@ -31,8 +31,10 @@
     #avatar-normal2.visible { opacity: 1; }
     #avatar-blink { z-index: 3; opacity: 0; }
     #avatar-blink.closing { opacity: 1; }
-    #avatar-talk { z-index: 4; opacity: 0; transition: opacity 0.05s ease-in-out; }
+    #avatar-talk { z-index: 4; opacity: 0; transition: opacity 0.04s ease-in-out; }
     #avatar-talk.visible { opacity: 1; }
+    #avatar-emotion { z-index: 5; opacity: 0; transition: opacity 0.14s ease-in-out; }
+    #avatar-emotion.visible { opacity: 1; }
     @keyframes breathe { 0%,100% { transform: translateY(0) scale(1.01); } 50% { transform: translateY(-3px) scale(1.02); } }
     @keyframes talkSway { 0%,100% { transform: translateY(0) scale(1.015) rotate(0deg); } 25% { transform: translateY(-2.5px) scale(1.022) rotate(-0.7deg); } 75% { transform: translateY(-2px) scale(1.023) rotate(0.7deg); } }
     @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
@@ -72,7 +74,7 @@
       <div class="badge" id="history-badge">0/10</div>
       <div class="badge day" id="outfit-badge">昼</div>
       <div class="badge" id="emotion-badge" style="color:#0369a1;">normal</div>
-      <div class="badge" style="color:#0284c7;font-weight:800;">v16</div>
+      <div class="badge" style="color:#0284c7;font-weight:800;">v17</div>
     </div>
     <div class="header-actions">
       <button type="button" class="icon-btn" onclick="clearHistory()">履歴クリア</button>
@@ -86,6 +88,7 @@
         <img id="avatar-normal2" class="avatar-layer" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Normal 2" />
         <img id="avatar-blink" class="avatar-layer" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Blink" />
         <img id="avatar-talk" class="avatar-layer" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Talk" />
+        <img id="avatar-emotion" class="avatar-layer" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Emotion" />
       </div>
     </div>
     <div class="dialogue-box">
@@ -103,7 +106,7 @@
   </footer>
   <div class="modal-backdrop" id="modal-backdrop" onclick="if(event.target===this)closeSettings();">
     <div class="modal">
-      <h2><span>エージェント設定（v16）</span><button type="button" class="icon-btn" onclick="closeSettings()">✕</button></h2>
+      <h2><span>エージェント設定（v17）</span><button type="button" class="icon-btn" onclick="closeSettings()">✕</button></h2>
       <div class="field"><label>1. Gemini APIキー（端末内のみに保存）</label><input type="password" id="api-key-input" placeholder="AIzaSy..." /></div>
       <div class="field">
         <label>2. 使用モデル（lite系がスマホ最速・推奨）</label>
@@ -140,7 +143,7 @@
         <div class="helper-text" id="outfit-status-text">自動判定を確認中...</div>
       </div>
       <div class="field">
-        <label>9. 表情画像の表示テスト（タップで即確認）</label>
+        <label>9. 表情画像の表示テスト（10秒後に通常へ自動復帰）</label>
         <div class="test-grid">
           <button type="button" class="test-chip" onclick="previewEmotion('normal')">通常</button><button type="button" class="test-chip" onclick="previewEmotion('joy')">喜び</button><button type="button" class="test-chip" onclick="previewEmotion('shy')">照れ(shy)</button><button type="button" class="test-chip" onclick="previewEmotion('angry')">怒り(angry)</button><button type="button" class="test-chip" onclick="previewEmotion('tilt')">首かしげ(tilt)</button><button type="button" class="test-chip" onclick="previewEmotion('sad')">悲しみ(sad)</button><button type="button" class="test-chip" onclick="previewEmotion('surprise')">驚き</button><button type="button" class="test-chip" onclick="previewEmotion('think')">思考</button>
         </div>
@@ -204,17 +207,18 @@
       if (!window.__APP_READY) { $('ai-line').textContent = '⚠️ コード後半が未読込です。末尾</html>を確認してください。'; return; }
       cancelAllSpeech();
       currentEmotion = emo;
-      setEmotion(emo, true);
+      lastInteractionTime = Date.now();
+      if (emo === 'normal') enterIdleNormal();
+      else showEmotionLayer(emo);
       $('ai-line').textContent = '表情テスト: ' + emo;
     }
     function previewProsody(emo) {
       syncVoice();
       var sample = PROSODY_SAMPLES[emo] || PROSODY_SAMPLES.normal;
-      if (typeof setEmotion === 'function') { currentEmotion = emo; setEmotion(emo, true); }
       $('ai-line').textContent = sample;
-      if (typeof speakText === 'function') speakText(sample, emo);
+      if (typeof speakText === 'function') speakText(sample, emo, $('modal-backdrop').style.display === 'flex');
     }
-    function testVoice() { syncVoice(); var s = 'こんにちは！今日は、いいお天気ですね？えっと、準備はばっちりですよ！'; if (typeof speakText === 'function') speakText(s, 'normal'); }
+    function testVoice() { syncVoice(); var s = 'こんにちは！今日は、いいお天気ですね？えっと、準備はばっちりですよ！'; if (typeof speakText === 'function') speakText(s, 'normal', true); }
     function saveSettings() {
       var model = $('model-select').value === '__custom__' ? ($('custom-model-input').value.trim() || DEFAULT_MODEL) : $('model-select').value;
       lsSet(KEYS.KEY, $('api-key-input').value.replace(/\s+/g, ''));
@@ -228,21 +232,44 @@
     window.addEventListener('load', function() { if (!window.__APP_READY && $('ai-line')) $('ai-line').textContent = '⚠️ コード後半が途中で切れています。GitHub上のindex.htmlの末尾が</html>になっているか確認してください。'; });
   </script>
   <script>
-    var MAX_HISTORY = 20, VALID_EMOTIONS = ['normal', 'joy', 'surprise', 'think', 'angry', 'tilt', 'shy', 'sad'], EXT_LIST = ['.webp', '.png', '.jpg', '.jpeg', '.WEBP', '.PNG'];
+    var MAX_HISTORY = 20, EMO_HOLD_MS = 1500, IDLE_RETURN_MS = 10000;
+    var VALID_EMOTIONS = ['normal', 'joy', 'surprise', 'think', 'angry', 'tilt', 'shy', 'sad'];
+    var EXTRA_EMOS = ['joy', 'surprise', 'think', 'angry', 'tilt', 'shy', 'sad'];
+    var EXT_LIST = ['.webp', '.png', '.jpg', '.jpeg', '.WEBP', '.PNG'];
     var BLANK_GIF = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
     var BUSY_MSG = 'ごめん。よく聞こえなかったから、もう一度話してくれる？';
+    var EMO_JP_MAP = { '通常': 'normal', '喜び': 'joy', '笑顔': 'joy', '笑い': 'joy', '驚き': 'surprise', '思考': 'think', '考え中': 'think', '怒り': 'angry', 'むくれ': 'angry', '疑問': 'tilt', '首かしげ': 'tilt', '照れ': 'shy', '照れ顔': 'shy', '赤面': 'shy', '悲しみ': 'sad', '悲しい': 'sad', 'しょんぼり': 'sad' };
+    var EMO_WORDS = 'normal|joy|surprise|think|angry|tilt|shy|sad|通常|喜び|笑顔|笑い|驚き|思考|考え中|怒り|むくれ|疑問|首かしげ|照れ|照れ顔|赤面|悲しみ|悲しい|しょんぼり';
+    var TAG_RE_ONE = new RegExp('[\\[［【〔〈《(（]\\s*(' + EMO_WORDS + ')\\s*[\\]］】〕〉》)）][ \\t]*[:：]?', 'i');
+    var TAG_RE_ALL = new RegExp('[\\[［【〔〈《(（]\\s*(?:' + EMO_WORDS + ')\\s*[\\]］】〕〉》)）][ \\t]*[:：]?', 'gi');
+    var LEAD_ORPHAN_RE = new RegExp('^\\s*(' + EMO_WORDS + ')\\s*[\\]］】〕〉》][ \\t]*[:：]?', 'i');
+    var TAIL_ORPHAN_RE = new RegExp('[\\[［【]\\s*(?:' + EMO_WORDS + ')\\s*$', 'gi');
+    var ASCII_TAG_ALL = /[\[［【]\s*[a-zA-Z_]{2,18}\s*[\]］】][ \t]*[:：]?/g;
+    var FILE_NAME_RE = /(?:off_)?(?:normal2?|blink|talk|joy|surprise|think|angry|tilt|shy|sad)\.(?:webp|png|jpe?g)/gi;
     var EMOTION_PROSODY = { normal: { p: 0, r: 0, ps: 1, lb: '通常' }, joy: { p: 0.08, r: 0.06, ps: 0.85, lb: '喜び' }, surprise: { p: 0.14, r: 0.09, ps: 0.78, lb: '驚き' }, angry: { p: 0.06, r: 0.08, ps: 0.82, lb: '怒り' }, tilt: { p: 0.07, r: -0.02, ps: 1.08, lb: '疑問' }, think: { p: -0.03, r: -0.05, ps: 1.15, lb: '思考' }, shy: { p: -0.04, r: -0.07, ps: 1.18, lb: '照れ' }, sad: { p: -0.09, r: -0.10, ps: 1.32, lb: '悲しみ' } };
     var FALLBACK_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><rect width="300" height="400" fill="#e0f2fe"/><circle cx="150" cy="145" r="56" fill="#0ea5e9" opacity="0.8"/><path d="M70 330 C70 250,230 250,230 330" fill="#0ea5e9" opacity="0.6"/><text x="150" y="370" font-size="13" fill="#0369a1" text-anchor="middle">normal.webp を配置してください</text></svg>');
     var isIOS = /iP(hone|ad|od)/.test(navigator.userAgent || '');
     var holidayCache = {}, resolvedFiles = {}, missingBases = {};
-    var chatHistory = [], currentEmotion = 'normal', activeOutfit = 'day', outfitReady = false, probeToken = 0;
-    var loadList = [], loadPos = 0, loadReqEmo = 'normal';
-    var lipTimer = null, blinkTimer = null, normTimer = null, startWaitTimer = null, endSafeTimer = null, pauseTimer = null, keepAliveTimer = null, speakDelayTimer = null;
+    var chatHistory = [], currentEmotion = 'normal', activeOutfit = 'day', normalSetIsOff = false, outfitReady = false, probeToken = 0, emoReqToken = 0;
+    var speechPhase = 'idle', lastInteractionTime = Date.now();
+    var lipTimer = null, blinkTimer = null, normTimer = null, startWaitTimer = null, endSafeTimer = null, pauseTimer = null, keepAliveTimer = null, speakDelayTimer = null, introTimer = null, outroTimer = null;
     var sid = 0, utterPool = [], audioUnlocked = false;
-    var isSpeaking = false, isRecording = false, isProcessing = false, isMouthOpen = false;
+    var isSpeaking = false, isRecording = false, isProcessing = false, isMouthOpen = false, isEmotionShown = false;
     var blinkOk = false, norm2Ok = false, talkOk = false, isNorm2 = false, lastBlink = 0;
     function clamp(v, mn, mx) { return Math.max(mn, Math.min(mx, v)); }
     function plainText(s) { return String(s || '').replace(/[。！？!?、,…\s「」『』（）()]/g, ''); }
+    function stripEmotionTags(s) {
+      return String(s || '')
+        .replace(TAG_RE_ALL, '')
+        .replace(LEAD_ORPHAN_RE, '')
+        .replace(TAIL_ORPHAN_RE, '')
+        .replace(ASCII_TAG_ALL, '')
+        .replace(FILE_NAME_RE, '')
+        .replace(/[\[［【]\s*[\]］】]/g, '')
+        .replace(/[ \t]{2,}/g, ' ')
+        .replace(/^\s*[、,。:：・\s]+/, '')
+        .trim();
+    }
     function getJstNow() { var n = new Date(); return new Date(n.getTime() + (n.getTimezoneOffset() + 540) * 60000); }
     function nthMonday(y, m, n) { var dow = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(); return 1 + ((8 - dow) % 7) + (n - 1) * 7; }
     function getBaseHolidays(y) {
@@ -301,10 +328,26 @@
       }
       next();
     }
+    function preloadEmotionsSeq(px, myTok, idx) {
+      if (myTok !== probeToken || idx >= EXTRA_EMOS.length) return;
+      probeImage(px + EXTRA_EMOS[idx], function() { preloadEmotionsSeq(px, myTok, idx + 1); }, function() { preloadEmotionsSeq(px, myTok, idx + 1); });
+    }
+    function loadOutfitAssets(useOff, myTok) {
+      if (myTok !== probeToken) return;
+      normalSetIsOff = useOff;
+      var px = useOff ? 'off_' : '';
+      probeImage(px + 'normal', function(f) { if (myTok === probeToken) $('avatar-base').setAttribute('src', f); }, function() { if (myTok === probeToken) $('avatar-base').setAttribute('src', FALLBACK_SVG); });
+      probeImage(px + 'blink', function(f) { if (myTok === probeToken) { blinkOk = true; $('avatar-blink').setAttribute('src', f); } }, function() { if (myTok === probeToken) blinkOk = false; });
+      probeImage(px + 'normal2', function(f) { if (myTok === probeToken) { norm2Ok = true; $('avatar-normal2').setAttribute('src', f); } }, function() { if (myTok === probeToken) norm2Ok = false; });
+      probeImage(px + 'talk', function(f) { if (myTok === probeToken) { talkOk = true; $('avatar-talk').setAttribute('src', f); } }, function() { if (myTok === probeToken) talkOk = false; });
+      preloadEmotionsSeq(px, myTok, 0);
+      if (speechPhase === 'idle' && currentEmotion !== 'normal' && isEmotionShown) showEmotionLayer(currentEmotion);
+      else if (speechPhase === 'idle' && currentEmotion === 'normal') enterIdleNormal();
+    }
     function applyOutfit(target, force) {
       if (!force && outfitReady && activeOutfit === target) return;
       activeOutfit = target; outfitReady = true; probeToken++;
-      var myTok = probeToken, px = target === 'off' ? 'off_' : '';
+      var myTok = probeToken;
       var ob = $('outfit-badge');
       ob.textContent = target === 'off' ? 'オフ' : '昼';
       ob.className = 'badge ' + target;
@@ -315,86 +358,127 @@
       $('avatar-blink').setAttribute('src', BLANK_GIF);
       $('avatar-normal2').setAttribute('src', BLANK_GIF);
       $('avatar-talk').setAttribute('src', BLANK_GIF);
-      probeImage(px + 'blink', function(f) { if (myTok === probeToken) { blinkOk = true; $('avatar-blink').setAttribute('src', f); } }, function() { if (myTok === probeToken) blinkOk = false; });
-      probeImage(px + 'normal2', function(f) { if (myTok === probeToken) { norm2Ok = true; $('avatar-normal2').setAttribute('src', f); } }, function() { if (myTok === probeToken) norm2Ok = false; });
-      probeImage(px + 'talk', function(f) { if (myTok === probeToken) { talkOk = true; $('avatar-talk').setAttribute('src', f); } }, function() { if (myTok === probeToken) talkOk = false; });
-      setEmotion(currentEmotion, true);
+      hideEmotionLayer();
+      if (target === 'off') {
+        probeImage('off_normal', function() { loadOutfitAssets(true, myTok); }, function() { ob.textContent = 'オフ(代用)'; loadOutfitAssets(false, myTok); });
+      } else {
+        loadOutfitAssets(false, myTok);
+      }
     }
     function checkOutfitSchedule(force) {
       var mode = lsGet(KEYS.OUTFIT, 'auto');
       var target = (mode === 'day' || mode === 'off') ? mode : getAutoOutfitInfo().set;
       applyOutfit(target, force);
     }
-    function buildBaseQueue(key, outfit) {
-      var bases = outfit === 'off' ? ['off_' + key, 'off_normal', key, 'normal'] : (key === 'normal' ? ['normal'] : [key, 'normal']);
-      var seen = {}, q = [], i, j, b;
-      for (i = 0; i < bases.length; i++) {
-        b = bases[i]; if (seen[b] || missingBases[b]) continue;
-        seen[b] = true;
-        if (resolvedFiles[b]) { q.push({ base: b, src: resolvedFiles[b], tag: b }); continue; }
-        for (j = 0; j < EXT_LIST.length; j++) q.push({ base: b, src: b + EXT_LIST[j], tag: b });
+    function hideEmotionLayer() {
+      emoReqToken++;
+      isEmotionShown = false;
+      $('avatar-emotion').classList.remove('visible');
+    }
+    function showEmotionLayer(emo) {
+      var k = VALID_EMOTIONS.indexOf(emo) !== -1 ? emo : 'normal';
+      if (k === 'normal') { hideEmotionLayer(); $('emotion-badge').textContent = 'normal'; return false; }
+      var baseName = (normalSetIsOff ? 'off_' : '') + k;
+      if (missingBases[baseName]) {
+        hideEmotionLayer();
+        $('emotion-badge').textContent = normalSetIsOff ? (k + '(offなし)') : (k + '(画像なし)');
+        return false;
       }
-      return q;
+      setNormal2(false);
+      $('avatar-blink').classList.remove('closing');
+      $('avatar-talk').classList.remove('visible');
+      $('emotion-badge').textContent = k;
+      emoReqToken++;
+      var myTok = emoReqToken;
+      if (resolvedFiles[baseName]) {
+        var f = resolvedFiles[baseName];
+        if ($('avatar-emotion').getAttribute('src') !== f) $('avatar-emotion').setAttribute('src', f);
+        isEmotionShown = true;
+        $('avatar-emotion').classList.add('visible');
+        return true;
+      }
+      probeImage(baseName, function(file) {
+        if (myTok !== emoReqToken || speechPhase === 'speaking') return;
+        $('avatar-emotion').setAttribute('src', file);
+        isEmotionShown = true;
+        $('avatar-emotion').classList.add('visible');
+      }, function() {
+        if (myTok !== emoReqToken) return;
+        hideEmotionLayer();
+        $('emotion-badge').textContent = normalSetIsOff ? (k + '(offなし)') : (k + '(画像なし)');
+      });
+      return true;
     }
-    function tryLoadCurrent() {
-      if (loadPos >= loadList.length) { $('avatar-base').setAttribute('src', FALLBACK_SVG); return; }
-      var item = loadList[loadPos];
-      if ($('avatar-base').getAttribute('src') !== item.src) $('avatar-base').setAttribute('src', item.src);
-      else updateEmotionBadge(item.base);
-    }
-    function updateEmotionBadge(loadedBase) {
-      var k = loadReqEmo, px = activeOutfit === 'off' ? 'off_' : '';
-      if (loadedBase === px + k) $('emotion-badge').textContent = k;
-      else if (loadedBase === 'off_normal') $('emotion-badge').textContent = k === 'normal' ? 'normal' : k + '(offなし)';
-      else if (loadedBase === k) $('emotion-badge').textContent = k + '(代用)';
-      else $('emotion-badge').textContent = k + '(代用)';
-    }
-    $('avatar-base').onload = function() {
-      var cur = loadList[loadPos];
-      if (cur && cur.src.indexOf('data:') !== 0) { resolvedFiles[cur.base] = cur.src; updateEmotionBadge(cur.base); }
-    };
-    $('avatar-base').onerror = function() {
-      var s = $('avatar-base').getAttribute('src') || '';
-      if (s.indexOf('data:') === 0) return;
-      var cur = loadList[loadPos];
-      loadPos++;
-      if (cur && (loadPos >= loadList.length || loadList[loadPos].base !== cur.base)) missingBases[cur.base] = true;
-      tryLoadCurrent();
-    };
     $('avatar-normal2').onerror = function() { if (($('avatar-normal2').getAttribute('src') || '').indexOf('data:') !== 0) { norm2Ok = false; isNorm2 = false; $('avatar-normal2').classList.remove('visible'); } };
     $('avatar-blink').onerror = function() { if (($('avatar-blink').getAttribute('src') || '').indexOf('data:') !== 0) { blinkOk = false; $('avatar-blink').classList.remove('closing'); } };
     $('avatar-talk').onerror = function() { if (($('avatar-talk').getAttribute('src') || '').indexOf('data:') !== 0) { talkOk = false; $('avatar-talk').classList.remove('visible'); } };
-    function setEmotion(e, force) {
-      var k = VALID_EMOTIONS.indexOf(e) !== -1 ? e : 'normal';
-      if (!force && k === loadReqEmo && $('avatar-base').getAttribute('src') !== BLANK_GIF) return;
-      loadReqEmo = k; loadList = buildBaseQueue(k, activeOutfit); loadPos = 0;
-      $('emotion-badge').textContent = k;
-      tryLoadCurrent();
-      if (k !== 'normal' || isSpeaking) { $('avatar-blink').classList.remove('closing'); setNormal2(false); }
+    $('avatar-emotion').onerror = function() { if (($('avatar-emotion').getAttribute('src') || '').indexOf('data:') !== 0) hideEmotionLayer(); };
+    function setNormal2(on) {
+      if (on && norm2Ok && speechPhase === 'idle' && currentEmotion === 'normal' && !isEmotionShown && !isSpeaking && !isRecording && !isProcessing) {
+        $('avatar-blink').classList.remove('closing');
+        isNorm2 = true;
+        $('avatar-normal2').classList.add('visible');
+      } else {
+        isNorm2 = false;
+        $('avatar-normal2').classList.remove('visible');
+      }
     }
-    function setNormal2(on) { if (on && norm2Ok && currentEmotion === 'normal' && !isSpeaking) { $('avatar-blink').classList.remove('closing'); isNorm2 = true; $('avatar-normal2').classList.add('visible'); } else { isNorm2 = false; $('avatar-normal2').classList.remove('visible'); } }
     function scheduleNorm() {
       if (normTimer) clearTimeout(normTimer);
-      var d = isNorm2 ? (3500 + Math.random() * 2000) : (6500 + Math.random() * 4500);
-      normTimer = setTimeout(function() { if (currentEmotion === 'normal' && !isSpeaking && norm2Ok) setNormal2(!isNorm2 && Math.random() < 0.45); else setNormal2(false); scheduleNorm(); }, d);
+      var d = isNorm2 ? (3500 + Math.random() * 2000) : (4500 + Math.random() * 2500);
+      normTimer = setTimeout(function() {
+        if (speechPhase === 'idle' && currentEmotion === 'normal' && !isEmotionShown && !isRecording && !isProcessing && norm2Ok) {
+          setNormal2(!isNorm2 && Math.random() < 0.65);
+        } else {
+          setNormal2(false);
+        }
+        scheduleNorm();
+      }, d);
     }
     function doBlink(done) {
-      if (currentEmotion !== 'normal' || isNorm2 || !blinkOk || (isSpeaking && isMouthOpen)) { $('avatar-blink').classList.remove('closing'); if (done) done(); return; }
-      lastBlink = Date.now(); $('avatar-blink').classList.add('closing');
+      if (isEmotionShown || isNorm2 || !blinkOk || (speechPhase !== 'idle' && speechPhase !== 'speaking') || (speechPhase === 'speaking' && isMouthOpen)) {
+        $('avatar-blink').classList.remove('closing');
+        if (done) done();
+        return;
+      }
+      lastBlink = Date.now();
+      $('avatar-blink').classList.add('closing');
       setTimeout(function() { $('avatar-blink').classList.remove('closing'); if (done) done(); }, 95);
     }
     function scheduleBlink() {
       if (blinkTimer) clearTimeout(blinkTimer);
       blinkTimer = setTimeout(function() {
-        if (!isSpeaking) { doBlink(function() { if (Math.random() < 0.16 && !isSpeaking && currentEmotion === 'normal' && !isNorm2 && blinkOk) setTimeout(function() { doBlink(scheduleBlink); }, 170); else scheduleBlink(); }); }
-        else { scheduleBlink(); }
-      }, 3200 + Math.random() * 3400);
+        if (speechPhase === 'idle' && currentEmotion === 'normal' && !isEmotionShown && !isNorm2 && !isRecording && !isProcessing && blinkOk) {
+          doBlink(function() {
+            if (Math.random() < 0.18 && speechPhase === 'idle' && currentEmotion === 'normal' && !isEmotionShown && !isNorm2 && blinkOk) {
+              setTimeout(function() { doBlink(scheduleBlink); }, 170);
+            } else { scheduleBlink(); }
+          });
+        } else { scheduleBlink(); }
+      }, 2800 + Math.random() * 2400);
+    }
+    function enterIdleNormal() {
+      speechPhase = 'idle';
+      currentEmotion = 'normal';
+      isSpeaking = false;
+      isMouthOpen = false;
+      if (lipTimer) { clearTimeout(lipTimer); lipTimer = null; }
+      $('avatar-talk').classList.remove('visible');
+      $('avatar-wrapper').classList.remove('speaking');
+      $('prosody-line').textContent = '';
+      hideEmotionLayer();
+      setNormal2(false);
+      $('emotion-badge').textContent = 'normal';
+      if (!isRecording && !isProcessing) setStatus('', '待機中');
+      lastInteractionTime = Date.now();
+      scheduleNorm();
+      scheduleBlink();
     }
     function buildSystemPrompt() {
       var bp = lsGet(KEYS.PERSONA, DEFAULT_PERSONA), n = getJstNow(), days = ['日', '月', '火', '水', '木', '金', '土'], h = n.getHours();
       var hh = ('0' + h).slice(-2), mm = ('0' + n.getMinutes()).slice(-2), per = h < 5 ? '深夜' : (h < 11 ? '朝' : (h < 17 ? '昼' : (h < 22 ? '夜' : '深夜')));
       var dt = '【現在の日時情報】' + n.getFullYear() + '年' + (n.getMonth() + 1) + '月' + n.getDate() + '日（' + days[n.getDay()] + '曜日） ' + hh + '時' + mm + '分（時間帯:' + per + '）。会話に日時や時間帯を自然に反映すること。';
-      var er = '【最重要：感情タグ出力ルール】返答の1文字目には必ず半角角括弧で [normal] [joy] [surprise] [think] [angry] [tilt] [shy] [sad] のいずれか1つだけを出力し、直後に本文を書くこと。照れ=[shy]、怒り=[angry]、首をかしげる・疑問=[tilt]、悲しみ=[sad]、喜び=[joy]、驚き=[surprise]、思考=[think]を選ぶこと。';
+      var er = '【最重要：感情タグ出力ルール】返答の1文字目に必ず半角角括弧で [normal] [joy] [surprise] [think] [angry] [tilt] [shy] [sad] のいずれか1つだけを出力し、直後に本文を書くこと。感情タグは先頭の1個のみとし、本文の途中や末尾には絶対に [shy] などのタグや画像ファイル名を書かないこと。照れ=[shy]、怒り=[angry]、首をかしげる・疑問=[tilt]、悲しみ=[sad]、喜び=[joy]、驚き=[surprise]、思考=[think]を選ぶこと。';
       var pr = '【読み上げ・抑揚ルール】息継ぎの位置に読点「、」をこまめに入れ、感情に応じて「！」「？」「…」を使い分けること。冒頭に「えっと、」「わあ、」「ねえ、」「あのね、」などの相づちを時折入れ、本文は1〜2文・65文字以内（難読漢字はひらがな）にすること。';
       return er + '\n\n' + pr + '\n\n' + bp + '\n\n' + dt;
     }
@@ -419,28 +503,51 @@
         .catch(function(e) { st.textContent = '⚠️ 取得失敗: ' + e.message; });
     }
     function setStatus(cls, lbl) { $('status-dot').className = 'dot ' + cls; $('status-text').textContent = lbl; }
-    function pauseMouth() { if (lipTimer) { clearTimeout(lipTimer); lipTimer = null; } isMouthOpen = false; $('avatar-talk').classList.remove('visible'); if (currentEmotion === 'normal' && blinkOk && (Date.now() - lastBlink > 2600)) doBlink(); }
+    function pauseMouth() {
+      if (lipTimer) { clearTimeout(lipTimer); lipTimer = null; }
+      isMouthOpen = false;
+      hideEmotionLayer();
+      setNormal2(false);
+      $('avatar-talk').classList.remove('visible');
+      if (blinkOk && (Date.now() - lastBlink > 2600)) doBlink();
+    }
     function startLip(text) {
       if (lipTimer) { clearTimeout(lipTimer); lipTimer = null; }
-      isSpeaking = true; isMouthOpen = false; $('avatar-blink').classList.remove('closing'); setNormal2(false); $('avatar-wrapper').classList.add('speaking'); setStatus('speaking', '発話中');
+      hideEmotionLayer();
+      setNormal2(false);
+      $('avatar-blink').classList.remove('closing');
+      isSpeaking = true; isMouthOpen = false;
+      $('avatar-wrapper').classList.add('speaking');
+      setStatus('speaking', '発話中');
       var i = 0, chs = String(text || '').split('');
       function step() {
-        if (!isSpeaking) return;
+        if (!isSpeaking || speechPhase !== 'speaking') return;
         var ch = chs[i] || ''; i = (i + 1) % Math.max(1, chs.length);
-        if ('、。！？!?… ,.\n'.indexOf(ch) !== -1) { isMouthOpen = false; $('avatar-talk').classList.remove('visible'); if (currentEmotion === 'normal' && blinkOk && (Date.now() - lastBlink > 2800)) doBlink(); lipTimer = setTimeout(step, 190); return; }
+        if ('、。！？!?… ,.\n'.indexOf(ch) !== -1) {
+          isMouthOpen = false; $('avatar-talk').classList.remove('visible');
+          if (blinkOk && (Date.now() - lastBlink > 2800)) doBlink();
+          lipTimer = setTimeout(step, 190); return;
+        }
         isMouthOpen = !isMouthOpen;
         if (isMouthOpen) { if (talkOk) $('avatar-talk').classList.add('visible'); lipTimer = setTimeout(step, 95 + Math.random() * 85); }
-        else { $('avatar-talk').classList.remove('visible'); if (currentEmotion === 'normal' && blinkOk && (Date.now() - lastBlink > 3600)) { doBlink(); lipTimer = setTimeout(step, 120); } else { lipTimer = setTimeout(step, 90 + Math.random() * 80); } }
+        else { $('avatar-talk').classList.remove('visible'); if (blinkOk && (Date.now() - lastBlink > 3600)) { doBlink(); lipTimer = setTimeout(step, 120); } else { lipTimer = setTimeout(step, 90 + Math.random() * 80); } }
       }
       step();
     }
-    function stopLip() { isSpeaking = false; isMouthOpen = false; if (lipTimer) { clearTimeout(lipTimer); lipTimer = null; } $('avatar-talk').classList.remove('visible'); $('avatar-wrapper').classList.remove('speaking'); $('prosody-line').textContent = ''; setEmotion(currentEmotion, false); if (!isRecording && !isProcessing) setStatus('', '待機中'); }
+    function stopLip() {
+      isSpeaking = false; isMouthOpen = false;
+      if (lipTimer) { clearTimeout(lipTimer); lipTimer = null; }
+      $('avatar-talk').classList.remove('visible');
+      $('avatar-wrapper').classList.remove('speaking');
+    }
     function clearSpeechTimers() {
       if (startWaitTimer) { clearTimeout(startWaitTimer); startWaitTimer = null; }
       if (endSafeTimer) { clearTimeout(endSafeTimer); endSafeTimer = null; }
       if (pauseTimer) { clearTimeout(pauseTimer); pauseTimer = null; }
       if (keepAliveTimer) { clearInterval(keepAliveTimer); keepAliveTimer = null; }
       if (speakDelayTimer) { clearTimeout(speakDelayTimer); speakDelayTimer = null; }
+      if (introTimer) { clearTimeout(introTimer); introTimer = null; }
+      if (outroTimer) { clearTimeout(outroTimer); outroTimer = null; }
     }
     function cancelAllSpeech() {
       sid++; clearSpeechTimers(); utterPool = [];
@@ -449,10 +556,14 @@
         try { if (window.speechSynthesis.speaking || window.speechSynthesis.pending) { window.speechSynthesis.cancel(); didCancel = true; } } catch (e) {}
       }
       stopLip();
+      speechPhase = 'idle';
+      hideEmotionLayer();
+      $('prosody-line').textContent = '';
+      if (!isRecording && !isProcessing) setStatus('', '待機中');
       return didCancel;
     }
     function splitChunks(text) {
-      var src = String(text || '').replace(/[*#`]/g, '').replace(/…+/g, '…').replace(/\.{3,}/g, '…').replace(/[ \t\r]+/g, ' ').trim();
+      var src = stripEmotionTags(text).replace(/[*#`]/g, '').replace(/…+/g, '…').replace(/\.{3,}/g, '…').replace(/[ \t\r]+/g, ' ').trim();
       if (!src) return [];
       var sents = src.match(/[^。！？!?…\n]+[。！？!?…\n]*/g) || [src], pieces = [], i, s, pl, cp, buf, j;
       for (i = 0; i < sents.length; i++) {
@@ -482,7 +593,7 @@
         else if (/…[」』）)]*\s*$/.test(seg)) t = 'ellipsis';
         else if (/[、,]\s*$/.test(seg)) t = 'comma';
         else if (/[。\n][」』）)]*\s*$/.test(seg)) t = 'period';
-        var tts = seg.replace(/…+/g, '').replace(/[「」『』]/g, '').trim(), p = plainText(tts);
+        var tts = stripEmotionTags(seg).replace(/…+/g, '').replace(/[「」『』]/g, '').trim(), p = plainText(tts);
         if ((t === 'normal' || t === 'period') && /(ですか|ますか|でしょうか|かな|かなあ|っけ|ですかね|ますかね|じゃないかな|ないかな)[。]?$/.test(tts)) t = 'softQuestion';
         return { d: seg, t: tts, pl: p, type: t };
       }).filter(function(c) { return c.pl.length > 0; });
@@ -503,82 +614,121 @@
       if (audioUnlocked || !('speechSynthesis' in window)) return;
       try { var u = new SpeechSynthesisUtterance(''); u.volume = 0; window.speechSynthesis.speak(u); audioUnlocked = true; } catch (e) {}
     }
-    function speakText(text, emoOvr) {
+    function speakText(text, emoOvr, skipHold) {
       var didCancel = cancelAllSpeech();
-      if (!('speechSynthesis' in window) || !text) return;
+      var cleanAll = stripEmotionTags(text);
+      if (!('speechSynthesis' in window) || !cleanAll) { enterIdleNormal(); return; }
       var my = sid, emo = VALID_EMOTIONS.indexOf(emoOvr) !== -1 ? emoOvr : currentEmotion;
+      currentEmotion = emo;
+      lastInteractionTime = Date.now();
       var vn = lsGet(KEYS.VOICE, ''), vObj = vn ? getJpVoices().find(function(v) { return v.name === vn; }) : null;
       var bp = parseFloat(lsGet(KEYS.PITCH, '1.00')), br = parseFloat(lsGet(KEYS.RATE, '1.00')), str = parseFloat(lsGet(KEYS.PROSODY_STRENGTH, '1.00'));
       if (!isFinite(bp)) bp = 1.0; if (!isFinite(br)) br = 1.0; if (!isFinite(str)) str = 1.0;
-      var on = lsGet(KEYS.PROSODY, '1') !== '0', chunks = on ? splitChunks(text) : [];
+      var on = lsGet(KEYS.PROSODY, '1') !== '0', chunks = on ? splitChunks(cleanAll) : [];
       if (!chunks.length) {
-        var cl = String(text).replace(/[*#`]/g, '').replace(/…+/g, '、').trim(); if (!cl) return;
+        var cl = cleanAll.replace(/[*#`]/g, '').replace(/…+/g, '、').trim(); if (!cl) { enterIdleNormal(); return; }
         chunks = [{ d: cl, t: cl, pl: plainText(cl), type: 'normal', off: true }];
       }
-      function startPlay() {
+      var emoKey = (normalSetIsOff ? 'off_' : '') + emo;
+      var useHold = (emo !== 'normal') && !skipHold && !missingBases[emoKey];
+      function finishToOutro() {
         if (my !== sid) return;
-        function play(i) {
-          if (my !== sid) return;
-          if (i >= chunks.length) { utterPool = []; stopLip(); return; }
-          var c = chunks[i];
-          var pr = c.off ? { pitch: clamp(bp, 0.60, 1.85), rate: clamp(br, 0.65, 1.60), pause: 0, lb: 'OFF', tag: '' } : chunkProsody(c, i, emo, bp, br, str);
-          var u = new SpeechSynthesisUtterance(c.t);
-          u.lang = 'ja-JP'; if (vObj) u.voice = vObj; u.pitch = pr.pitch; u.rate = pr.rate;
-          utterPool.push(u);
-          $('prosody-line').textContent = '抑揚: ' + pr.lb + '（高さ ' + pr.pitch.toFixed(2) + ' / 速さ ' + pr.rate.toFixed(2) + (pr.tag ? ' / ' + pr.tag : '') + '）';
-          var finished = false, ext = 0;
-          function armEndTimer(ms) {
-            if (endSafeTimer) clearTimeout(endSafeTimer);
-            endSafeTimer = setTimeout(function() {
-              if (finished || my !== sid) return;
-              if ((window.speechSynthesis.speaking || window.speechSynthesis.pending) && ext < 6) {
-                ext++;
-                if (window.speechSynthesis.paused) { try { window.speechSynthesis.resume(); } catch (e) {} }
-                armEndTimer(2500); return;
-              }
-              finish();
-            }, ms);
-          }
-          function finish() {
-            if (finished || my !== sid) return;
-            finished = true;
-            if (startWaitTimer) { clearTimeout(startWaitTimer); startWaitTimer = null; }
-            if (endSafeTimer) { clearTimeout(endSafeTimer); endSafeTimer = null; }
-            if (keepAliveTimer) { clearInterval(keepAliveTimer); keepAliveTimer = null; }
-            if (i + 1 < chunks.length) { pauseMouth(); pauseTimer = setTimeout(function() { if (my === sid) play(i + 1); }, pr.pause); }
-            else { utterPool = []; stopLip(); }
-          }
-          u.onstart = function() {
-            if (finished || my !== sid) return;
-            if (startWaitTimer) { clearTimeout(startWaitTimer); startWaitTimer = null; }
-            if (!isSpeaking) startLip(c.d);
-            armEndTimer(Math.max(4000, Math.round(Math.max(2, c.pl.length) * (460 / Math.max(0.5, pr.rate)) + 2500)));
-            if (!isIOS && !keepAliveTimer) {
-              keepAliveTimer = setInterval(function() {
-                if (my !== sid || finished) { clearInterval(keepAliveTimer); keepAliveTimer = null; return; }
-                try { if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) { window.speechSynthesis.pause(); window.speechSynthesis.resume(); } } catch (e) {}
-              }, 9000);
-            }
-          };
-          u.onend = finish;
-          u.onerror = function(ev) {
-            if (ev && (ev.error === 'canceled' || ev.error === 'interrupted')) { if (my === sid) stopLip(); return; }
-            finish();
-          };
-          try {
-            if (window.speechSynthesis.paused) window.speechSynthesis.resume();
-            window.speechSynthesis.speak(u);
-            startLip(c.d);
-            startWaitTimer = setTimeout(function() {
-              if (finished || my !== sid) return;
-              if (window.speechSynthesis.speaking || window.speechSynthesis.pending) { armEndTimer(Math.max(4500, Math.round(c.pl.length * 460 + 2500))); }
-              else { finish(); }
-            }, 4500);
-          } catch (e) { finish(); }
+        utterPool = [];
+        stopLip();
+        if (useHold && !missingBases[emoKey]) {
+          speechPhase = 'outro';
+          showEmotionLayer(emo);
+          $('prosody-line').textContent = '表情表示中...';
+          setStatus('speaking', '発話中');
+          outroTimer = setTimeout(function() { if (my === sid) enterIdleNormal(); }, EMO_HOLD_MS);
+        } else {
+          enterIdleNormal();
         }
+      }
+      function play(i) {
+        if (my !== sid) return;
+        if (i >= chunks.length) { finishToOutro(); return; }
+        var c = chunks[i];
+        var pr = c.off ? { pitch: clamp(bp, 0.60, 1.85), rate: clamp(br, 0.65, 1.60), pause: 0, lb: 'OFF', tag: '' } : chunkProsody(c, i, emo, bp, br, str);
+        var u = new SpeechSynthesisUtterance(stripEmotionTags(c.t));
+        u.lang = 'ja-JP'; if (vObj) u.voice = vObj; u.pitch = pr.pitch; u.rate = pr.rate;
+        utterPool.push(u);
+        $('prosody-line').textContent = '抑揚: ' + pr.lb + '（高さ ' + pr.pitch.toFixed(2) + ' / 速さ ' + pr.rate.toFixed(2) + (pr.tag ? ' / ' + pr.tag : '') + '）';
+        var finished = false, ext = 0;
+        function armEndTimer(ms) {
+          if (endSafeTimer) clearTimeout(endSafeTimer);
+          endSafeTimer = setTimeout(function() {
+            if (finished || my !== sid) return;
+            if ((window.speechSynthesis.speaking || window.speechSynthesis.pending) && ext < 6) {
+              ext++;
+              if (window.speechSynthesis.paused) { try { window.speechSynthesis.resume(); } catch (e) {} }
+              armEndTimer(2500); return;
+            }
+            finish();
+          }, ms);
+        }
+        function finish() {
+          if (finished || my !== sid) return;
+          finished = true;
+          if (startWaitTimer) { clearTimeout(startWaitTimer); startWaitTimer = null; }
+          if (endSafeTimer) { clearTimeout(endSafeTimer); endSafeTimer = null; }
+          if (keepAliveTimer) { clearInterval(keepAliveTimer); keepAliveTimer = null; }
+          if (i + 1 < chunks.length) { pauseMouth(); pauseTimer = setTimeout(function() { if (my === sid) play(i + 1); }, pr.pause); }
+          else { finishToOutro(); }
+        }
+        u.onstart = function() {
+          if (finished || my !== sid) return;
+          if (startWaitTimer) { clearTimeout(startWaitTimer); startWaitTimer = null; }
+          if (!isSpeaking) startLip(c.d);
+          armEndTimer(Math.max(4000, Math.round(Math.max(2, c.pl.length) * (460 / Math.max(0.5, pr.rate)) + 2500)));
+          if (!isIOS && !keepAliveTimer) {
+            keepAliveTimer = setInterval(function() {
+              if (my !== sid || finished) { clearInterval(keepAliveTimer); keepAliveTimer = null; return; }
+              try { if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) { window.speechSynthesis.pause(); window.speechSynthesis.resume(); } } catch (e) {}
+            }, 9000);
+          }
+        };
+        u.onend = finish;
+        u.onerror = function(ev) {
+          if (ev && (ev.error === 'canceled' || ev.error === 'interrupted')) { if (my === sid) enterIdleNormal(); return; }
+          finish();
+        };
+        try {
+          if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+          window.speechSynthesis.speak(u);
+          startLip(c.d);
+          startWaitTimer = setTimeout(function() {
+            if (finished || my !== sid) return;
+            if (window.speechSynthesis.speaking || window.speechSynthesis.pending) armEndTimer(Math.max(4500, Math.round(c.pl.length * 460 + 2500)));
+            else finish();
+          }, 4500);
+        } catch (e) { finish(); }
+      }
+      function beginSpeaking() {
+        if (my !== sid) return;
+        speechPhase = 'speaking';
+        hideEmotionLayer();
+        setNormal2(false);
+        $('avatar-blink').classList.remove('closing');
+        $('emotion-badge').textContent = emo === 'normal' ? 'normal' : emo + '(発話中)';
+        $('avatar-wrapper').classList.add('speaking');
+        setStatus('speaking', '発話中');
         play(0);
       }
-      if (didCancel) speakDelayTimer = setTimeout(startPlay, 70); else startPlay();
+      if (useHold) {
+        speechPhase = 'intro';
+        var shown = showEmotionLayer(emo);
+        if (!shown) {
+          useHold = false;
+          if (didCancel) speakDelayTimer = setTimeout(beginSpeaking, 70); else beginSpeaking();
+        } else {
+          $('prosody-line').textContent = '表情表示中...';
+          setStatus('speaking', '発話中');
+          introTimer = setTimeout(beginSpeaking, EMO_HOLD_MS);
+        }
+      } else {
+        if (didCancel) speakDelayTimer = setTimeout(beginSpeaking, 70); else beginSpeaking();
+      }
     }
     function isBusyError(status, msg) {
       if (status === 429 || status === 500 || status === 502 || status === 503 || status === 504) return true;
@@ -586,11 +736,11 @@
       return /overload|high demand|currently experiencing|unavailable|resource_exhausted|rate limit|quota|too many requests|internal error|deadline|timeout|timed out|try again|busy|capacity|abort/.test(m);
     }
     function parseEmotion(raw, ut) {
-      var c = String(raw || '').replace(/^[\s「『*#]+/, '').replace(/［/g, '[').replace(/］/g, ']');
-      var jm = { '通常': 'normal', '喜び': 'joy', '笑顔': 'joy', '驚き': 'surprise', '思考': 'think', '怒り': 'angry', '疑問': 'tilt', '首かしげ': 'tilt', '照れ': 'shy', '悲しみ': 'sad' };
-      var m = c.match(/^\[(normal|joy|surprise|think|angry|tilt|shy|sad|通常|喜び|笑顔|驚き|思考|怒り|疑問|首かしげ|照れ|悲しみ)\]\s*/i);
-      var emo = 'normal', rep = c;
-      if (m) { emo = jm[m[1]] || m[1].toLowerCase(); rep = c.slice(m[0].length).trim(); }
+      var s = String(raw || '').replace(/^[\s「『*#]+/, '');
+      var emo = 'normal';
+      var m = s.match(TAG_RE_ONE) || s.match(LEAD_ORPHAN_RE);
+      if (m) emo = EMO_JP_MAP[m[1]] || m[1].toLowerCase();
+      var rep = stripEmotionTags(s);
       if (/照れ|赤面|恥ずかし|てれ/.test(ut)) emo = 'shy';
       else if (/怒っ|おこっ|むくれ|プンプン|怒り/.test(ut)) emo = 'angry';
       else if (/首をかしげ|小首|不思議|疑問|はてな/.test(ut)) emo = 'tilt';
@@ -601,18 +751,18 @@
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition, recog = null;
     if (SR) {
       recog = new SR(); recog.lang = 'ja-JP';
-      recog.onstart = function() { isRecording = true; $('mic-btn').classList.add('recording'); $('mic-btn').textContent = '⏹ 聞き取り中...'; setStatus('listening', '聞き取り中'); };
+      recog.onstart = function() { isRecording = true; lastInteractionTime = Date.now(); $('mic-btn').classList.add('recording'); $('mic-btn').textContent = '⏹ 聞き取り中...'; setStatus('listening', '聞き取り中'); };
       recog.onresult = function(e) { var t = e.results[0][0].transcript; if (t && t.trim()) sendMessage(t.trim(), true); };
       recog.onerror = function(e) { if (e.error !== 'aborted') $('ai-line').textContent = '音声認識エラー（' + e.error + '）'; };
-      recog.onend = function() { isRecording = false; $('mic-btn').classList.remove('recording'); $('mic-btn').textContent = '🎤 タップして話す'; if (!isProcessing) setStatus('', '待機中'); };
+      recog.onend = function() { isRecording = false; lastInteractionTime = Date.now(); $('mic-btn').classList.remove('recording'); $('mic-btn').textContent = '🎤 タップして話す'; if (!isProcessing && speechPhase === 'idle') setStatus('', '待機中'); };
     } else { $('mic-btn').textContent = '⚠️ 音声入力非対応ブラウザです'; $('mic-btn').disabled = true; }
-    function toggleMic() { cancelAllSpeech(); unlockAudio(); if (!recog) return; if (isRecording) recog.stop(); else { try { recog.start(); } catch (e) { recog.stop(); } } }
+    function toggleMic() { cancelAllSpeech(); unlockAudio(); lastInteractionTime = Date.now(); if (!recog) return; if (isRecording) recog.stop(); else { try { recog.start(); } catch (e) { recog.stop(); } } }
     function sendMessage(ut, fv) {
       if (isProcessing) return;
       var key = lsGet(KEYS.KEY, '').replace(/\s+/g, '');
       if (!key) { $('ai-line').textContent = '右上の「⚙️ 設定」からAPIキーを入力・保存してください。'; openSettings(); return; }
-      checkOutfitSchedule(false); cancelAllSpeech(); isProcessing = true;
-      $('user-line').textContent = 'あなた: ' + ut; setStatus('thinking', '思考中'); currentEmotion = 'think'; setEmotion('think', false);
+      checkOutfitSchedule(false); cancelAllSpeech(); isProcessing = true; lastInteractionTime = Date.now();
+      $('user-line').textContent = 'あなた: ' + ut; setStatus('thinking', '思考中'); currentEmotion = 'think'; showEmotionLayer('think');
       setTimeout(function() {
         var model = lsGet(KEYS.MODEL, DEFAULT_MODEL).trim().replace(/^models\//, '');
         var contents = chatHistory.slice(-MAX_HISTORY).concat([{ role: 'user', parts: [{ text: ut }] }]);
@@ -631,28 +781,33 @@
               var er = new Error(em); er.status = r.s; er.busy = isBusyError(r.s, em); throw er;
             }
             var raw = (r.d.candidates && r.d.candidates[0] && r.d.candidates[0].content && r.d.candidates[0].content.parts[0].text) || '';
-            if (!raw) { var er2 = new Error('overload empty'); er2.busy = true; throw er2; }
-            var pa = parseEmotion(raw, ut); currentEmotion = pa.emotion;
-            chatHistory.push({ role: 'user', parts: [{ text: ut }] }, { role: 'model', parts: [{ text: '[' + currentEmotion + '] ' + pa.reply }] });
+            var pa = parseEmotion(raw, ut);
+            if (!pa.reply) { var er2 = new Error('overload empty'); er2.busy = true; throw er2; }
+            currentEmotion = pa.emotion;
+            chatHistory.push({ role: 'user', parts: [{ text: ut }] }, { role: 'model', parts: [{ text: pa.reply }] });
             if (chatHistory.length > MAX_HISTORY) chatHistory = chatHistory.slice(-MAX_HISTORY);
             $('history-badge').textContent = Math.floor(chatHistory.length / 2) + '/10';
-            setEmotion(currentEmotion, false); $('ai-line').textContent = pa.reply; speakText(pa.reply, currentEmotion);
+            $('ai-line').textContent = pa.reply;
+            speakText(pa.reply, currentEmotion, false);
           })
           .catch(function(err) {
             if (reqTimer) clearTimeout(reqTimer);
             if (err && (err.busy || err.name === 'AbortError' || isBusyError(err.status, err.message))) {
-              currentEmotion = 'tilt'; setEmotion('tilt', false); $('ai-line').textContent = BUSY_MSG; speakText(BUSY_MSG, 'tilt');
+              currentEmotion = 'tilt'; $('ai-line').textContent = BUSY_MSG; speakText(BUSY_MSG, 'tilt', false);
             } else {
-              currentEmotion = 'normal'; setEmotion('normal', false); $('ai-line').textContent = 'エラー: ' + (err ? err.message : '通信失敗');
+              enterIdleNormal(); $('ai-line').textContent = 'エラー: ' + (err ? err.message : '通信失敗');
             }
           })
-          .then(function() { isProcessing = false; if (!isSpeaking) setStatus('', '待機中'); });
+          .then(function() { isProcessing = false; if (speechPhase === 'idle' && !isRecording) setStatus('', '待機中'); });
       }, fv ? 450 : 0);
     }
     function submitText() { var v = $('text-input').value.trim(); if (!v) return; unlockAudio(); $('text-input').value = ''; sendMessage(v, false); }
-    function clearHistory() { cancelAllSpeech(); chatHistory = []; currentEmotion = 'normal'; setEmotion('normal', false); $('history-badge').textContent = '0/10'; $('user-line').textContent = 'あなた: （履歴をリセットしました）'; $('ai-line').textContent = '新しい話題でお話ししましょう！'; }
+    function clearHistory() { cancelAllSpeech(); chatHistory = []; enterIdleNormal(); $('history-badge').textContent = '0/10'; $('user-line').textContent = 'あなた: （履歴をリセットしました）'; $('ai-line').textContent = '新しい話題でお話ししましょう！'; }
     checkOutfitSchedule(true); scheduleNorm(); scheduleBlink();
-    setInterval(function() { checkOutfitSchedule(false); }, 30000);
+    setInterval(function() {
+      checkOutfitSchedule(false);
+      if (speechPhase === 'idle' && !isRecording && !isProcessing && (currentEmotion !== 'normal' || isEmotionShown) && (Date.now() - lastInteractionTime >= IDLE_RETURN_MS)) enterIdleNormal();
+    }, 2000);
     document.addEventListener('visibilitychange', function() { if (!document.hidden) checkOutfitSchedule(false); });
     if (lsGet(KEYS.KEY, '')) $('ai-line').textContent = '準備完了だよ！下のマイクボタンを押して話しかけてね。';
     window.__APP_READY = true;
