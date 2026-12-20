@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#e0f2fe" />
-  <title>AI Partner v17</title>
+  <title>AI Partner v18</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif; background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 55%, #dbeafe 100%); color: #0f172a; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
@@ -74,7 +74,7 @@
       <div class="badge" id="history-badge">0/10</div>
       <div class="badge day" id="outfit-badge">昼</div>
       <div class="badge" id="emotion-badge" style="color:#0369a1;">normal</div>
-      <div class="badge" style="color:#0284c7;font-weight:800;">v17</div>
+      <div class="badge" style="color:#0284c7;font-weight:800;">v18</div>
     </div>
     <div class="header-actions">
       <button type="button" class="icon-btn" onclick="clearHistory()">履歴クリア</button>
@@ -106,7 +106,7 @@
   </footer>
   <div class="modal-backdrop" id="modal-backdrop" onclick="if(event.target===this)closeSettings();">
     <div class="modal">
-      <h2><span>エージェント設定（v17）</span><button type="button" class="icon-btn" onclick="closeSettings()">✕</button></h2>
+      <h2><span>エージェント設定（v18）</span><button type="button" class="icon-btn" onclick="closeSettings()">✕</button></h2>
       <div class="field"><label>1. Gemini APIキー（端末内のみに保存）</label><input type="password" id="api-key-input" placeholder="AIzaSy..." /></div>
       <div class="field">
         <label>2. 使用モデル（lite系がスマホ最速・推奨）</label>
@@ -208,7 +208,7 @@
       cancelAllSpeech();
       currentEmotion = emo;
       lastInteractionTime = Date.now();
-      if (emo === 'normal') enterIdleNormal();
+      if (emo === 'normal') enterIdleNormal(false);
       else showEmotionLayer(emo);
       $('ai-line').textContent = '表情テスト: ' + emo;
     }
@@ -232,7 +232,7 @@
     window.addEventListener('load', function() { if (!window.__APP_READY && $('ai-line')) $('ai-line').textContent = '⚠️ コード後半が途中で切れています。GitHub上のindex.htmlの末尾が</html>になっているか確認してください。'; });
   </script>
   <script>
-    var MAX_HISTORY = 20, EMO_HOLD_MS = 1500, IDLE_RETURN_MS = 10000;
+    var MAX_HISTORY = 20, EMO_INTRO_MS = 2500, EMO_OUTRO_MS = 5000, IDLE_RETURN_MS = 10000;
     var VALID_EMOTIONS = ['normal', 'joy', 'surprise', 'think', 'angry', 'tilt', 'shy', 'sad'];
     var EXTRA_EMOS = ['joy', 'surprise', 'think', 'angry', 'tilt', 'shy', 'sad'];
     var EXT_LIST = ['.webp', '.png', '.jpg', '.jpeg', '.WEBP', '.PNG'];
@@ -342,7 +342,7 @@
       probeImage(px + 'talk', function(f) { if (myTok === probeToken) { talkOk = true; $('avatar-talk').setAttribute('src', f); } }, function() { if (myTok === probeToken) talkOk = false; });
       preloadEmotionsSeq(px, myTok, 0);
       if (speechPhase === 'idle' && currentEmotion !== 'normal' && isEmotionShown) showEmotionLayer(currentEmotion);
-      else if (speechPhase === 'idle' && currentEmotion === 'normal') enterIdleNormal();
+      else if (speechPhase === 'idle' && currentEmotion === 'normal') enterIdleNormal(false);
     }
     function applyOutfit(target, force) {
       if (!force && outfitReady && activeOutfit === target) return;
@@ -457,7 +457,7 @@
         } else { scheduleBlink(); }
       }, 2800 + Math.random() * 2400);
     }
-    function enterIdleNormal() {
+    function enterIdleNormal(blinkSoon) {
       speechPhase = 'idle';
       currentEmotion = 'normal';
       isSpeaking = false;
@@ -472,7 +472,18 @@
       if (!isRecording && !isProcessing) setStatus('', '待機中');
       lastInteractionTime = Date.now();
       scheduleNorm();
-      scheduleBlink();
+      if (blinkSoon && blinkOk) {
+        if (blinkTimer) clearTimeout(blinkTimer);
+        blinkTimer = setTimeout(function() {
+          if (speechPhase === 'idle' && currentEmotion === 'normal' && !isEmotionShown && !isNorm2 && !isRecording && !isProcessing && blinkOk) {
+            doBlink(scheduleBlink);
+          } else {
+            scheduleBlink();
+          }
+        }, 450);
+      } else {
+        scheduleBlink();
+      }
     }
     function buildSystemPrompt() {
       var bp = lsGet(KEYS.PERSONA, DEFAULT_PERSONA), n = getJstNow(), days = ['日', '月', '火', '水', '木', '金', '土'], h = n.getHours();
@@ -617,7 +628,7 @@
     function speakText(text, emoOvr, skipHold) {
       var didCancel = cancelAllSpeech();
       var cleanAll = stripEmotionTags(text);
-      if (!('speechSynthesis' in window) || !cleanAll) { enterIdleNormal(); return; }
+      if (!('speechSynthesis' in window) || !cleanAll) { enterIdleNormal(false); return; }
       var my = sid, emo = VALID_EMOTIONS.indexOf(emoOvr) !== -1 ? emoOvr : currentEmotion;
       currentEmotion = emo;
       lastInteractionTime = Date.now();
@@ -626,7 +637,7 @@
       if (!isFinite(bp)) bp = 1.0; if (!isFinite(br)) br = 1.0; if (!isFinite(str)) str = 1.0;
       var on = lsGet(KEYS.PROSODY, '1') !== '0', chunks = on ? splitChunks(cleanAll) : [];
       if (!chunks.length) {
-        var cl = cleanAll.replace(/[*#`]/g, '').replace(/…+/g, '、').trim(); if (!cl) { enterIdleNormal(); return; }
+        var cl = cleanAll.replace(/[*#`]/g, '').replace(/…+/g, '、').trim(); if (!cl) { enterIdleNormal(false); return; }
         chunks = [{ d: cl, t: cl, pl: plainText(cl), type: 'normal', off: true }];
       }
       var emoKey = (normalSetIsOff ? 'off_' : '') + emo;
@@ -638,11 +649,11 @@
         if (useHold && !missingBases[emoKey]) {
           speechPhase = 'outro';
           showEmotionLayer(emo);
-          $('prosody-line').textContent = '表情表示中...';
-          setStatus('speaking', '発話中');
-          outroTimer = setTimeout(function() { if (my === sid) enterIdleNormal(); }, EMO_HOLD_MS);
+          $('prosody-line').textContent = '表情表示中（発話後 5秒）...';
+          setStatus('', '表情表示中');
+          outroTimer = setTimeout(function() { if (my === sid) enterIdleNormal(true); }, EMO_OUTRO_MS);
         } else {
-          enterIdleNormal();
+          enterIdleNormal(true);
         }
       }
       function play(i) {
@@ -690,7 +701,7 @@
         };
         u.onend = finish;
         u.onerror = function(ev) {
-          if (ev && (ev.error === 'canceled' || ev.error === 'interrupted')) { if (my === sid) enterIdleNormal(); return; }
+          if (ev && (ev.error === 'canceled' || ev.error === 'interrupted')) { if (my === sid) enterIdleNormal(false); return; }
           finish();
         };
         try {
@@ -722,9 +733,9 @@
           useHold = false;
           if (didCancel) speakDelayTimer = setTimeout(beginSpeaking, 70); else beginSpeaking();
         } else {
-          $('prosody-line').textContent = '表情表示中...';
-          setStatus('speaking', '発話中');
-          introTimer = setTimeout(beginSpeaking, EMO_HOLD_MS);
+          $('prosody-line').textContent = '表情表示中（発話前 2.5秒）...';
+          setStatus('speaking', '表情表示中');
+          introTimer = setTimeout(beginSpeaking, EMO_INTRO_MS);
         }
       } else {
         if (didCancel) speakDelayTimer = setTimeout(beginSpeaking, 70); else beginSpeaking();
@@ -795,18 +806,18 @@
             if (err && (err.busy || err.name === 'AbortError' || isBusyError(err.status, err.message))) {
               currentEmotion = 'tilt'; $('ai-line').textContent = BUSY_MSG; speakText(BUSY_MSG, 'tilt', false);
             } else {
-              enterIdleNormal(); $('ai-line').textContent = 'エラー: ' + (err ? err.message : '通信失敗');
+              enterIdleNormal(false); $('ai-line').textContent = 'エラー: ' + (err ? err.message : '通信失敗');
             }
           })
           .then(function() { isProcessing = false; if (speechPhase === 'idle' && !isRecording) setStatus('', '待機中'); });
       }, fv ? 450 : 0);
     }
     function submitText() { var v = $('text-input').value.trim(); if (!v) return; unlockAudio(); $('text-input').value = ''; sendMessage(v, false); }
-    function clearHistory() { cancelAllSpeech(); chatHistory = []; enterIdleNormal(); $('history-badge').textContent = '0/10'; $('user-line').textContent = 'あなた: （履歴をリセットしました）'; $('ai-line').textContent = '新しい話題でお話ししましょう！'; }
+    function clearHistory() { cancelAllSpeech(); chatHistory = []; enterIdleNormal(false); $('history-badge').textContent = '0/10'; $('user-line').textContent = 'あなた: （履歴をリセットしました）'; $('ai-line').textContent = '新しい話題でお話ししましょう！'; }
     checkOutfitSchedule(true); scheduleNorm(); scheduleBlink();
     setInterval(function() {
       checkOutfitSchedule(false);
-      if (speechPhase === 'idle' && !isRecording && !isProcessing && (currentEmotion !== 'normal' || isEmotionShown) && (Date.now() - lastInteractionTime >= IDLE_RETURN_MS)) enterIdleNormal();
+      if (speechPhase === 'idle' && !isRecording && !isProcessing && (currentEmotion !== 'normal' || isEmotionShown) && (Date.now() - lastInteractionTime >= IDLE_RETURN_MS)) enterIdleNormal(false);
     }, 2000);
     document.addEventListener('visibilitychange', function() { if (!document.hidden) checkOutfitSchedule(false); });
     if (lsGet(KEYS.KEY, '')) $('ai-line').textContent = '準備完了だよ！下のマイクボタンを押して話しかけてね。';
