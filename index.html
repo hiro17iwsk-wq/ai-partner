@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#e0f2fe" />
-  <title>AI Partner v22</title>
+  <title>AI Partner v23</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif; background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 55%, #dbeafe 100%); color: #0f172a; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
@@ -75,7 +75,7 @@
       <div class="badge" id="history-badge">0/10</div>
       <div class="badge day" id="outfit-badge">昼</div>
       <div class="badge" id="emotion-badge" style="color:#0369a1;">normal</div>
-      <div class="badge" style="color:#0284c7;font-weight:800;">v22</div>
+      <div class="badge" style="color:#0284c7;font-weight:800;">v23</div>
     </div>
     <div class="header-actions">
       <button type="button" class="icon-btn" onclick="clearHistory()">履歴クリア</button>
@@ -107,7 +107,7 @@
   </footer>
   <div class="modal-backdrop" id="modal-backdrop" onclick="if(event.target===this)closeSettings();">
     <div class="modal">
-      <h2><span>エージェント設定（v22）</span><button type="button" class="icon-btn" onclick="closeSettings()">✕</button></h2>
+      <h2><span>エージェント設定（v23）</span><button type="button" class="icon-btn" onclick="closeSettings()">✕</button></h2>
       <div class="field"><label>1. Gemini APIキー（端末内のみに保存）</label><input type="password" id="api-key-input" placeholder="AIzaSy..." /></div>
       <div class="field">
         <label>2. 使用モデル（lite系がスマホ最速・推奨）</label>
@@ -741,7 +741,7 @@
             if (useHold && !missingBases[emoKey]) {
               speechPhase = 'outro';
               showEmotionLayer(sentEmo);
-              $('prosody-line').textContent = '表情表示中（' + (sIdx + 1) + '/' + sentences.length + '文目・終了 1.75秒）...';
+              $('prosody-line').textContent = '表情表示中（' + (sIdx + 1) + '/' + sentences.length + '文目・終了 1.5秒）...';
               setStatus('speaking', '表情表示中');
               outroTimer = setTimeout(function() {
                 if (my === sid) playSentence(sIdx + 1, nextEmo === sentEmo);
@@ -842,7 +842,7 @@
             useHold = false;
             if (firstStart && didCancel) speakDelayTimer = setTimeout(beginSentence, 70); else beginSentence();
           } else {
-            $('prosody-line').textContent = '表情表示中（' + (sIdx + 1) + '/' + sentences.length + '文目・開始 1.75秒）...';
+            $('prosody-line').textContent = '表情表示中（' + (sIdx + 1) + '/' + sentences.length + '文目・開始 1.5秒）...';
             setStatus('speaking', '表情表示中');
             introTimer = setTimeout(beginSentence, EMO_SENT_INTRO_MS);
           }
