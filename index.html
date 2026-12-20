@@ -5,115 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#e0f2fe" />
-  <title>AI Partner v14</title>
+  <title>AI Partner v15</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
-      background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 55%, #dbeafe 100%);
-      color: #0f172a;
-      height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      padding-top: env(safe-area-inset-top);
-      padding-bottom: env(safe-area-inset-bottom);
-    }
-    header {
-      position: relative;
-      z-index: 100;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 6px 8px;
-    }
-    .status-group, .header-actions {
-      position: relative;
-      z-index: 101;
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-    .badge {
-      background: rgba(255, 255, 255, 0.88);
-      border: 1px solid rgba(14, 165, 233, 0.25);
-      padding: 3px 6px;
-      border-radius: 999px;
-      font-size: 11px;
-      color: #334155;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      white-space: nowrap;
-    }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif; background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 55%, #dbeafe 100%); color: #0f172a; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+    header { position: relative; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 6px 8px; }
+    .status-group, .header-actions { position: relative; z-index: 101; display: flex; align-items: center; gap: 4px; }
+    .badge { background: rgba(255,255,255,0.88); border: 1px solid rgba(14,165,233,0.25); padding: 3px 6px; border-radius: 999px; font-size: 11px; color: #334155; font-weight: 600; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
     .dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; }
     .dot.listening { background: #ef4444; animation: pulse 1s infinite; }
     .dot.thinking { background: #f59e0b; animation: pulse 0.8s infinite; }
     .dot.speaking { background: #0284c7; animation: pulse 0.6s infinite; }
-    .icon-btn {
-      position: relative;
-      z-index: 102;
-      background: rgba(255, 255, 255, 0.94);
-      border: 1px solid rgba(14, 165, 233, 0.35);
-      color: #0369a1;
-      border-radius: 9px;
-      padding: 6px 9px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      touch-action: manipulation;
-      user-select: none;
-      white-space: nowrap;
-    }
+    .icon-btn { position: relative; z-index: 102; background: rgba(255,255,255,0.94); border: 1px solid rgba(14,165,233,0.35); color: #0369a1; border-radius: 9px; padding: 6px 9px; font-size: 12px; font-weight: 700; cursor: pointer; touch-action: manipulation; user-select: none; white-space: nowrap; }
     .icon-btn:active { opacity: 0.7; }
-    main {
-      position: relative;
-      z-index: 1;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      padding: 0 10px;
-      min-height: 0;
-    }
-    .avatar-wrapper {
-      position: relative;
-      aspect-ratio: 3 / 4;
-      height: min(57dvh, 550px);
-      max-width: 92vw;
-      border-radius: 22px;
-      overflow: hidden;
-      border: 2px solid rgba(255, 255, 255, 0.95);
-      background: #f0f9ff;
-      box-shadow: 0 10px 28px rgba(3, 105, 161, 0.18);
-      transition: border-color 0.3s, box-shadow 0.3s;
-    }
-    .avatar-wrapper.speaking {
-      border-color: #0ea5e9;
-      box-shadow: 0 0 24px rgba(14, 165, 233, 0.45);
-    }
-    .avatar-stage {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      animation: breathe 4.6s ease-in-out infinite;
-    }
-    .avatar-wrapper.speaking .avatar-stage {
-      animation: talkSway 2.6s ease-in-out infinite;
-    }
-    .avatar-layer {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: center top;
-      user-select: none;
-      pointer-events: none;
-    }
+    main { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; padding: 0 10px; min-height: 0; }
+    .avatar-wrapper { position: relative; aspect-ratio: 3 / 4; height: min(57dvh, 550px); max-width: 92vw; border-radius: 22px; overflow: hidden; border: 2px solid rgba(255,255,255,0.95); background: #f0f9ff; box-shadow: 0 10px 28px rgba(3,105,161,0.18); transition: border-color 0.3s, box-shadow 0.3s; }
+    .avatar-wrapper.speaking { border-color: #0ea5e9; box-shadow: 0 0 24px rgba(14,165,233,0.45); }
+    .avatar-stage { position: relative; width: 100%; height: 100%; animation: breathe 4.6s ease-in-out infinite; }
+    .avatar-wrapper.speaking .avatar-stage { animation: talkSway 2.6s ease-in-out infinite; }
+    .avatar-layer { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; user-select: none; pointer-events: none; }
     #avatar-base { z-index: 1; }
     #avatar-normal2 { z-index: 2; opacity: 0; transition: opacity 0.25s ease-in-out; }
     #avatar-normal2.visible { opacity: 1; }
@@ -122,166 +32,35 @@
     #avatar-talk { z-index: 4; opacity: 0; transition: opacity 0.05s ease-in-out; }
     #avatar-talk.visible { opacity: 1; }
     @keyframes breathe { 0%,100% { transform: translateY(0) scale(1.01); } 50% { transform: translateY(-3px) scale(1.02); } }
-    @keyframes talkSway {
-      0%,100% { transform: translateY(0) scale(1.015) rotate(0deg); }
-      25% { transform: translateY(-2.5px) scale(1.022) rotate(-0.7deg); }
-      75% { transform: translateY(-2px) scale(1.023) rotate(0.7deg); }
-    }
+    @keyframes talkSway { 0%,100% { transform: translateY(0) scale(1.015) rotate(0deg); } 25% { transform: translateY(-2.5px) scale(1.022) rotate(-0.7deg); } 75% { transform: translateY(-2px) scale(1.023) rotate(0.7deg); } }
     @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
-    .dialogue-box {
-      width: 100%;
-      max-width: 480px;
-      margin-top: 8px;
-      background: rgba(255, 255, 255, 0.9);
-      border: 1px solid rgba(14, 165, 233, 0.25);
-      border-radius: 14px;
-      padding: 8px 12px;
-      min-height: 70px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 3px;
-      box-shadow: 0 4px 12px rgba(3, 105, 161, 0.08);
-    }
+    .dialogue-box { width: 100%; max-width: 480px; margin-top: 8px; background: rgba(255,255,255,0.9); border: 1px solid rgba(14,165,233,0.25); border-radius: 14px; padding: 8px 12px; min-height: 70px; display: flex; flex-direction: column; justify-content: center; gap: 3px; box-shadow: 0 4px 12px rgba(3,105,161,0.08); }
     .user-line { font-size: 11px; color: #475569; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .ai-line { font-size: 14px; line-height: 1.4; color: #0f172a; font-weight: 500; word-break: break-word; }
     .prosody-line { font-size: 10px; color: #0284c7; min-height: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    footer {
-      position: relative;
-      z-index: 50;
-      padding: 6px 12px 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      max-width: 512px;
-      width: 100%;
-      margin: 0 auto;
-    }
-    .mic-btn {
-      width: 100%;
-      height: 44px;
-      border-radius: 13px;
-      border: none;
-      background: linear-gradient(135deg, #0ea5e9, #2563eb);
-      color: #fff;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      touch-action: manipulation;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
-    }
+    footer { position: relative; z-index: 100; padding: 6px 12px 10px; display: flex; flex-direction: column; gap: 6px; max-width: 512px; width: 100%; margin: 0 auto; }
+    .mic-btn { position: relative; z-index: 101; width: 100%; height: 44px; border-radius: 13px; border: none; background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; touch-action: manipulation; box-shadow: 0 4px 12px rgba(37,99,235,0.25); }
     .mic-btn.recording { background: linear-gradient(135deg, #ef4444, #dc2626); }
-    .text-input-row { display: flex; width: 100%; gap: 6px; }
-    .text-input-row input {
-      flex: 1;
-      background: rgba(255, 255, 255, 0.94);
-      border: 1px solid rgba(14, 165, 233, 0.3);
-      border-radius: 11px;
-      padding: 8px 11px;
-      color: #0f172a;
-      font-size: 14px;
-      outline: none;
-    }
-    .text-input-row button {
-      background: #0284c7;
-      color: #fff;
-      border: none;
-      border-radius: 11px;
-      padding: 0 15px;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      touch-action: manipulation;
-    }
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.55);
-      backdrop-filter: blur(4px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 9999;
-    }
-    .modal {
-      background: #ffffff;
-      border: 1px solid rgba(14, 165, 233, 0.3);
-      border-radius: 20px;
-      width: 100%;
-      max-width: 440px;
-      max-height: 88dvh;
-      overflow-y: auto;
-      padding: 18px;
-      color: #0f172a;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
-    }
+    .text-input-row { position: relative; z-index: 101; display: flex; width: 100%; gap: 6px; }
+    .text-input-row input { flex: 1; background: rgba(255,255,255,0.94); border: 1px solid rgba(14,165,233,0.3); border-radius: 11px; padding: 8px 11px; color: #0f172a; font-size: 14px; outline: none; }
+    .text-input-row button { position: relative; z-index: 102; background: #0284c7; color: #fff; border: none; border-radius: 11px; padding: 0 15px; font-size: 14px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.55); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 9999; }
+    .modal { position: relative; z-index: 10000; background: #fff; border: 1px solid rgba(14,165,233,0.3); border-radius: 20px; width: 100%; max-width: 440px; max-height: 88dvh; overflow-y: auto; padding: 18px; color: #0f172a; display: flex; flex-direction: column; gap: 11px; box-shadow: 0 20px 40px rgba(15,23,42,0.25); }
     .modal h2 { font-size: 17px; display: flex; justify-content: space-between; align-items: center; color: #0369a1; }
     .field { display: flex; flex-direction: column; gap: 5px; }
     .field label { font-size: 12px; color: #475569; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
-    .field input[type="password"], .field input[type="text"], .field select, .field textarea {
-      background: #f1f5f9;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 9px 11px;
-      color: #0f172a;
-      font-size: 13px;
-      font-family: inherit;
-    }
-    .field textarea { min-height: 84px; resize: vertical; line-height: 1.4; }
+    .field input[type="password"], .field input[type="text"], .field select, .field textarea { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 10px; padding: 9px 11px; color: #0f172a; font-size: 13px; font-family: inherit; }
+    .field textarea { min-height: 80px; resize: vertical; line-height: 1.4; }
     .inline-row, .slider-row, .modal-footer { display: flex; gap: 8px; align-items: center; }
     .inline-row select, .slider-row input[type="range"] { flex: 1; min-width: 0; }
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      color: #0f172a;
-      cursor: pointer;
-    }
+    .toggle-row { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #0f172a; cursor: pointer; }
     .toggle-row input[type="checkbox"] { width: 17px; height: 17px; accent-color: #0284c7; }
     .test-grid { display: flex; flex-wrap: wrap; gap: 5px; }
-    .test-chip {
-      background: #e0f2fe;
-      color: #0369a1;
-      border: 1px solid #bae6fd;
-      border-radius: 8px;
-      padding: 5px 9px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-      touch-action: manipulation;
-    }
+    .test-chip { position: relative; z-index: 10001; background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; border-radius: 8px; padding: 6px 9px; font-size: 11px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
     .test-chip.voice-chip { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
     .helper-text { font-size: 11px; color: #64748b; line-height: 1.4; }
-    .btn-primary {
-      flex: 1;
-      background: #0284c7;
-      color: #ffffff;
-      border: none;
-      border-radius: 10px;
-      padding: 11px;
-      font-weight: 700;
-      font-size: 14px;
-      cursor: pointer;
-      touch-action: manipulation;
-    }
-    .btn-secondary {
-      background: #e2e8f0;
-      color: #1e293b;
-      border: none;
-      border-radius: 10px;
-      padding: 9px 12px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-      touch-action: manipulation;
-    }
+    .btn-primary { position: relative; z-index: 10001; flex: 1; background: #0284c7; color: #fff; border: none; border-radius: 10px; padding: 11px; font-weight: 700; font-size: 14px; cursor: pointer; touch-action: manipulation; }
+    .btn-secondary { position: relative; z-index: 10001; background: #e2e8f0; color: #1e293b; border: none; border-radius: 10px; padding: 9px 12px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; touch-action: manipulation; }
   </style>
 </head>
 <body>
@@ -290,14 +69,13 @@
       <div class="badge"><span id="status-dot" class="dot"></span><span id="status-text">待機中</span></div>
       <div class="badge" id="history-badge">0/10</div>
       <div class="badge" id="emotion-badge" style="color:#0369a1;">normal</div>
-      <div class="badge" style="color:#0284c7;font-weight:800;">v14</div>
+      <div class="badge" style="color:#0284c7;font-weight:800;">v15</div>
     </div>
     <div class="header-actions">
       <button type="button" class="icon-btn" onclick="clearHistory()">履歴クリア</button>
       <button type="button" class="icon-btn" onclick="openSettings()">⚙️ 設定</button>
     </div>
   </header>
-
   <main>
     <div class="avatar-wrapper" id="avatar-wrapper">
       <div class="avatar-stage" id="avatar-stage">
@@ -313,7 +91,6 @@
       <div class="prosody-line" id="prosody-line"></div>
     </div>
   </main>
-
   <footer>
     <button type="button" class="mic-btn" id="mic-btn" onclick="toggleMic()">🎤 タップして話す</button>
     <div class="text-input-row">
@@ -321,659 +98,178 @@
       <button type="button" onclick="submitText()">送信</button>
     </div>
   </footer>
-
   <div class="modal-backdrop" id="modal-backdrop" onclick="if(event.target===this)closeSettings();">
     <div class="modal">
-      <h2>
-        <span>エージェント設定（v14）</span>
-        <button type="button" class="icon-btn" onclick="closeSettings()">✕</button>
-      </h2>
-
-      <div class="field">
-        <label>1. Gemini APIキー（端末内のみに保存）</label>
-        <input type="password" id="api-key-input" placeholder="AIzaSy..." />
-      </div>
-
+      <h2><span>エージェント設定（v15）</span><button type="button" class="icon-btn" onclick="closeSettings()">✕</button></h2>
+      <div class="field"><label>1. Gemini APIキー（端末内のみに保存）</label><input type="password" id="api-key-input" placeholder="AIzaSy..." /></div>
       <div class="field">
         <label>2. 使用モデル（lite系がスマホ最速・推奨）</label>
         <div class="inline-row">
-          <select id="model-select" onchange="toggleCustomModel()">
-            <option value="gemini-flash-lite-latest">gemini-flash-lite-latest（最速・推奨）</option>
-            <option value="gemini-flash-latest">gemini-flash-latest（標準）</option>
-            <option value="__custom__">手動でモデル名を入力する...</option>
-          </select>
+          <select id="model-select" onchange="toggleCustomModel()"><option value="gemini-flash-lite-latest">gemini-flash-lite-latest（最速・推奨）</option><option value="gemini-flash-latest">gemini-flash-latest（標準）</option><option value="__custom__">手動でモデル名を入力する...</option></select>
           <button type="button" class="btn-secondary" onclick="fetchModels(false)">🔄 一覧取得</button>
         </div>
         <input type="text" id="custom-model-input" placeholder="例: gemini-2.5-flash-lite" style="display:none;margin-top:4px;" />
         <div class="helper-text" id="model-status-text">※スマホでは「lite」が付くモデルを選ぶと1〜2秒で高速応答します。</div>
       </div>
-
       <div class="field">
         <label><span>3. 属性・口調プロンプト</span><span id="char-count">0文字</span></label>
         <textarea id="persona-input" oninput="updateCharCount()"></textarea>
         <button type="button" class="btn-secondary" onclick="resetPersona()" style="align-self:flex-end;padding:4px 10px;font-size:11px;">初期テンプレートに戻す</button>
       </div>
-
-      <div class="field">
-        <label>4. 声の種類（iPhoneはO-renやKyoko拡張がおすすめ）</label>
-        <select id="voice-select"><option value="">スマホ本体の設定をそのまま使用（推奨）</option></select>
-      </div>
-
-      <div class="field">
-        <label><span>5. 基準の声の高さ（1.00 = 標準）</span><span id="pitch-val">1.00</span></label>
-        <div class="slider-row">
-          <input type="range" id="pitch-slider" min="0.6" max="1.5" step="0.02" value="1.00" oninput="document.getElementById('pitch-val').textContent=parseFloat(this.value).toFixed(2)" />
-        </div>
-      </div>
-
-      <div class="field">
-        <label><span>6. 基準の話す速さ（1.00 = 標準）</span><span id="rate-val">1.00</span></label>
-        <div class="slider-row">
-          <input type="range" id="rate-slider" min="0.7" max="1.5" step="0.02" value="1.00" oninput="document.getElementById('rate-val').textContent=parseFloat(this.value).toFixed(2)" />
-          <button type="button" class="btn-secondary" onclick="resetVoice()">初期値へ</button>
-          <button type="button" class="btn-secondary" onclick="testVoice()">声テスト</button>
-        </div>
-      </div>
-
+      <div class="field"><label>4. 声の種類（iPhoneはO-renやKyoko拡張がおすすめ）</label><select id="voice-select"><option value="">スマホ本体の設定をそのまま使用（推奨）</option></select></div>
+      <div class="field"><label><span>5. 基準の声の高さ（1.00 = 標準）</span><span id="pitch-val">1.00</span></label><div class="slider-row"><input type="range" id="pitch-slider" min="0.6" max="1.5" step="0.02" value="1.00" oninput="document.getElementById('pitch-val').textContent=parseFloat(this.value).toFixed(2)" /></div></div>
+      <div class="field"><label><span>6. 基準の話す速さ（1.00 = 標準）</span><span id="rate-val">1.00</span></label><div class="slider-row"><input type="range" id="rate-slider" min="0.7" max="1.5" step="0.02" value="1.00" oninput="document.getElementById('rate-val').textContent=parseFloat(this.value).toFixed(2)" /><button type="button" class="btn-secondary" onclick="resetVoice()">初期値へ</button><button type="button" class="btn-secondary" onclick="testVoice()">声テスト</button></div></div>
       <div class="field">
         <label><span>7. 自動抑揚（感情タグ・句読点・疑問文連動）</span><span id="prosody-strength-val">1.00</span></label>
-        <label class="toggle-row">
-          <input type="checkbox" id="prosody-toggle" checked />
-          <span>文節ごとに高さ・速さ・間を自動変化させる</span>
-        </label>
-        <div class="slider-row">
-          <span class="helper-text" style="white-space:nowrap;">抑揚の強さ</span>
-          <input type="range" id="prosody-strength-slider" min="0.5" max="1.6" step="0.1" value="1.0" oninput="document.getElementById('prosody-strength-val').textContent=parseFloat(this.value).toFixed(2)" />
-        </div>
+        <label class="toggle-row"><input type="checkbox" id="prosody-toggle" checked /><span>文節ごとに高さ・速さ・間を自動変化させる</span></label>
+        <div class="slider-row"><span class="helper-text" style="white-space:nowrap;">抑揚の強さ</span><input type="range" id="prosody-strength-slider" min="0.5" max="1.6" step="0.1" value="1.0" oninput="document.getElementById('prosody-strength-val').textContent=parseFloat(this.value).toFixed(2)" /></div>
         <div class="test-grid">
-          <button type="button" class="test-chip voice-chip" onclick="previewProsody('normal')">♪通常</button>
-          <button type="button" class="test-chip voice-chip" onclick="previewProsody('joy')">♪喜び</button>
-          <button type="button" class="test-chip voice-chip" onclick="previewProsody('surprise')">♪驚き</button>
-          <button type="button" class="test-chip voice-chip" onclick="previewProsody('shy')">♪照れ</button>
-          <button type="button" class="test-chip voice-chip" onclick="previewProsody('angry')">♪怒り</button>
-          <button type="button" class="test-chip voice-chip" onclick="previewProsody('tilt')">♪疑問</button>
-          <button type="button" class="test-chip voice-chip" onclick="previewProsody('sad')">♪悲しみ</button>
+          <button type="button" class="test-chip voice-chip" onclick="previewProsody('normal')">♪通常</button><button type="button" class="test-chip voice-chip" onclick="previewProsody('joy')">♪喜び</button><button type="button" class="test-chip voice-chip" onclick="previewProsody('surprise')">♪驚き</button><button type="button" class="test-chip voice-chip" onclick="previewProsody('shy')">♪照れ</button><button type="button" class="test-chip voice-chip" onclick="previewProsody('angry')">♪怒り</button><button type="button" class="test-chip voice-chip" onclick="previewProsody('tilt')">♪疑問</button><button type="button" class="test-chip voice-chip" onclick="previewProsody('sad')">♪悲しみ</button>
         </div>
-        <div class="helper-text">※基準値に感情と「？」「！」「、」「…」の補正を加えて発声します。</div>
       </div>
-
       <div class="field">
         <label>8. 表情画像の表示テスト（タップで即確認）</label>
         <div class="test-grid">
-          <button type="button" class="test-chip" onclick="previewEmotion('normal')">通常</button>
-          <button type="button" class="test-chip" onclick="previewEmotion('joy')">喜び</button>
-          <button type="button" class="test-chip" onclick="previewEmotion('shy')">照れ(shy)</button>
-          <button type="button" class="test-chip" onclick="previewEmotion('angry')">怒り(angry)</button>
-          <button type="button" class="test-chip" onclick="previewEmotion('tilt')">首かしげ(tilt)</button>
-          <button type="button" class="test-chip" onclick="previewEmotion('sad')">悲しみ(sad)</button>
-          <button type="button" class="test-chip" onclick="previewEmotion('surprise')">驚き</button>
-          <button type="button" class="test-chip" onclick="previewEmotion('think')">思考</button>
+          <button type="button" class="test-chip" onclick="previewEmotion('normal')">通常</button><button type="button" class="test-chip" onclick="previewEmotion('joy')">喜び</button><button type="button" class="test-chip" onclick="previewEmotion('shy')">照れ(shy)</button><button type="button" class="test-chip" onclick="previewEmotion('angry')">怒り(angry)</button><button type="button" class="test-chip" onclick="previewEmotion('tilt')">首かしげ(tilt)</button><button type="button" class="test-chip" onclick="previewEmotion('sad')">悲しみ(sad)</button><button type="button" class="test-chip" onclick="previewEmotion('surprise')">驚き</button><button type="button" class="test-chip" onclick="previewEmotion('think')">思考</button>
         </div>
-        <div class="helper-text">※ボタンを押すと設定画面を閉じて対象画像に切り替えます。</div>
       </div>
-
-      <div class="modal-footer">
-        <button type="button" class="btn-secondary" onclick="closeSettings()">キャンセル</button>
-        <button type="button" class="btn-primary" onclick="saveSettings()">保存する</button>
-      </div>
+      <div class="modal-footer"><button type="button" class="btn-secondary" onclick="closeSettings()">キャンセル</button><button type="button" class="btn-primary" onclick="saveSettings()">保存する</button></div>
     </div>
   </div>
-
-  <!-- スクリプト1：設定画面の開閉・保存・声/表情テスト専用（独立） -->
   <script>
-    var KEYS = {
-      KEY: 'agent_gemini_api_key', MODEL: 'agent_gemini_model_v3', PERSONA: 'agent_persona_prompt_v10',
-      VOICE: 'agent_voice_name_v3', PITCH: 'agent_voice_pitch_v3', RATE: 'agent_voice_rate_v3',
-      PROSODY: 'agent_prosody_enabled_v14', PROSODY_STRENGTH: 'agent_prosody_strength_v14'
+    window.onerror = function(msg, src, line) {
+      var a = document.getElementById('ai-line'), p = document.getElementById('prosody-line');
+      if (a) a.textContent = '⚠️ エラー(' + line + '行): ' + msg;
+      if (p) p.textContent = '末尾の</html>や引用符の欠落を確認してください。';
     };
+    function lsGet(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
+    function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+    var KEYS = { KEY: 'agent_gemini_api_key', MODEL: 'agent_gemini_model_v3', PERSONA: 'agent_persona_prompt_v10', VOICE: 'agent_voice_name_v3', PITCH: 'agent_voice_pitch_v3', RATE: 'agent_voice_rate_v3', PROSODY: 'agent_prosody_enabled_v14', PROSODY_STRENGTH: 'agent_prosody_strength_v14' };
     var DEFAULT_MODEL = 'gemini-flash-lite-latest';
     var DEFAULT_PERSONA = '役割:親しみやすい相棒 / 年齢:18歳 / 性別:女性 / 関係性:ユーザーの仲の良い後輩 / 口調:明るく自然な敬語とタメ口まじり / 文字数と読み上げ:本文は1〜2文・65文字以内で簡潔に答え、息継ぎの位置に読点「、」を適切に入れ、難しい漢字はひらがなで書くこと。';
-    var PROSODY_SAMPLES = {
-      normal: 'こんにちは！今の時間は、何をしてるのかな？',
-      joy: 'わあ、やったー！すっごく嬉しいよ！',
-      surprise: 'えっ！？ほんとに？すっごくびっくりしたよ！',
-      shy: 'えっと…そ、そんなこと言われたら、照れるよ？',
-      angry: 'もうっ！からかわないでよ！怒るからね！',
-      tilt: 'うーん、それって、どういうことかな？',
-      sad: 'そっか…ちょっと、悲しくなっちゃった。',
-      think: 'うーん、そうだね…ちょっと考えさせてね。'
-    };
-
+    var PROSODY_SAMPLES = { normal: 'こんにちは！今の時間は、何をしてるのかな？', joy: 'わあ、やったー！すっごく嬉しいよ！', surprise: 'えっ！？ほんとに？すっごくびっくりしたよ！', shy: 'えっと…そ、そんなこと言われたら、照れるよ？', angry: 'もうっ！からかわないでよ！怒るからね！', tilt: 'うーん、それって、どういうことかな？', sad: 'そっか…ちょっと、悲しくなっちゃった。', think: 'うーん、そうだね…ちょっと考えさせてね。' };
     function $(id) { return document.getElementById(id); }
     function updateCharCount() { $('char-count').textContent = $('persona-input').value.length + '文字'; }
     function toggleCustomModel() { $('custom-model-input').style.display = $('model-select').value === '__custom__' ? 'block' : 'none'; }
-
-    function getJpVoices() {
-      if (!('speechSynthesis' in window)) return [];
-      return Array.prototype.slice.call(window.speechSynthesis.getVoices() || []).filter(function(v) {
-        return v && v.lang && v.lang.toLowerCase().indexOf('ja') !== -1;
-      });
-    }
-
+    function getJpVoices() { if (!('speechSynthesis' in window)) return []; return Array.prototype.slice.call(window.speechSynthesis.getVoices() || []).filter(function(v) { return v && v.lang && v.lang.toLowerCase().indexOf('ja') !== -1; }); }
     function populateVoices() {
-      var sel = $('voice-select'), voices = getJpVoices(), saved = localStorage.getItem(KEYS.VOICE) || '';
+      var sel = $('voice-select'), voices = getJpVoices(), saved = lsGet(KEYS.VOICE, '');
       sel.innerHTML = '<option value="">スマホ本体の設定をそのまま使用（推奨）</option>';
-      voices.forEach(function(v) {
-        var o = document.createElement('option');
-        o.value = v.name; o.textContent = v.name + ' (' + v.lang + ')';
-        sel.appendChild(o);
-      });
+      voices.forEach(function(v) { var o = document.createElement('option'); o.value = v.name; o.textContent = v.name + ' (' + v.lang + ')'; sel.appendChild(o); });
       sel.value = voices.some(function(v) { return v.name === saved; }) ? saved : '';
     }
     if ('speechSynthesis' in window) window.speechSynthesis.onvoiceschanged = populateVoices;
-
-    function syncVoiceInputsToStorage() {
-      localStorage.setItem(KEYS.VOICE, $('voice-select').value);
-      localStorage.setItem(KEYS.PITCH, $('pitch-slider').value);
-      localStorage.setItem(KEYS.RATE, $('rate-slider').value);
-      localStorage.setItem(KEYS.PROSODY, $('prosody-toggle').checked ? '1' : '0');
-      localStorage.setItem(KEYS.PROSODY_STRENGTH, $('prosody-strength-slider').value);
-    }
-
+    function syncVoice() { lsSet(KEYS.VOICE, $('voice-select').value); lsSet(KEYS.PITCH, $('pitch-slider').value); lsSet(KEYS.RATE, $('rate-slider').value); lsSet(KEYS.PROSODY, $('prosody-toggle').checked ? '1' : '0'); lsSet(KEYS.PROSODY_STRENGTH, $('prosody-strength-slider').value); }
     function openSettings() {
       $('modal-backdrop').style.display = 'flex';
-      $('api-key-input').value = localStorage.getItem(KEYS.KEY) || '';
-      var savedModel = localStorage.getItem(KEYS.MODEL) || DEFAULT_MODEL;
-      var hasOpt = Array.prototype.slice.call($('model-select').options).some(function(o) { return o.value === savedModel; });
-      if (hasOpt) { $('model-select').value = savedModel; }
-      else { $('model-select').value = '__custom__'; $('custom-model-input').value = savedModel; }
+      $('api-key-input').value = lsGet(KEYS.KEY, '');
+      var sm = lsGet(KEYS.MODEL, DEFAULT_MODEL);
+      var has = Array.prototype.slice.call($('model-select').options).some(function(o) { return o.value === sm; });
+      if (has) { $('model-select').value = sm; } else { $('model-select').value = '__custom__'; $('custom-model-input').value = sm; }
       toggleCustomModel();
-      $('persona-input').value = localStorage.getItem(KEYS.PERSONA) || DEFAULT_PERSONA;
-      $('pitch-slider').value = localStorage.getItem(KEYS.PITCH) || '1.00';
-      $('rate-slider').value = localStorage.getItem(KEYS.RATE) || '1.00';
+      $('persona-input').value = lsGet(KEYS.PERSONA, DEFAULT_PERSONA);
+      $('pitch-slider').value = lsGet(KEYS.PITCH, '1.00');
+      $('rate-slider').value = lsGet(KEYS.RATE, '1.00');
       $('pitch-val').textContent = parseFloat($('pitch-slider').value).toFixed(2);
       $('rate-val').textContent = parseFloat($('rate-slider').value).toFixed(2);
-      $('prosody-toggle').checked = localStorage.getItem(KEYS.PROSODY) !== '0';
-      var savedStr = localStorage.getItem(KEYS.PROSODY_STRENGTH) || '1.00';
-      $('prosody-strength-slider').value = savedStr;
-      $('prosody-strength-val').textContent = parseFloat(savedStr).toFixed(2);
-      updateCharCount();
-      populateVoices();
+      $('prosody-toggle').checked = lsGet(KEYS.PROSODY, '1') !== '0';
+      var st = lsGet(KEYS.PROSODY_STRENGTH, '1.00');
+      $('prosody-strength-slider').value = st;
+      $('prosody-strength-val').textContent = parseFloat(st).toFixed(2);
+      updateCharCount(); populateVoices();
       if ($('api-key-input').value.trim() && typeof fetchModels === 'function') fetchModels(true);
     }
-
     function closeSettings() { $('modal-backdrop').style.display = 'none'; }
     function resetPersona() { $('persona-input').value = DEFAULT_PERSONA; updateCharCount(); }
-    function resetVoice() {
-      $('voice-select').value = '';
-      $('pitch-slider').value = '1.00'; $('rate-slider').value = '1.00';
-      $('pitch-val').textContent = '1.00'; $('rate-val').textContent = '1.00';
-      $('prosody-toggle').checked = true;
-      $('prosody-strength-slider').value = '1.0';
-      $('prosody-strength-val').textContent = '1.00';
-    }
-
+    function resetVoice() { $('voice-select').value = ''; $('pitch-slider').value = '1.00'; $('rate-slider').value = '1.00'; $('pitch-val').textContent = '1.00'; $('rate-val').textContent = '1.00'; $('prosody-toggle').checked = true; $('prosody-strength-slider').value = '1.0'; $('prosody-strength-val').textContent = '1.00'; }
     function previewEmotion(emo) {
       closeSettings();
+      if (!window.__APP_READY) { $('ai-line').textContent = '⚠️ コード後半が未読込です。末尾</html>を確認してください。'; return; }
       if (typeof cancelAllSpeech === 'function') cancelAllSpeech();
       currentEmotion = emo;
-      if (typeof setEmotion === 'function') setEmotion(emo);
+      setEmotion(emo);
       $('ai-line').textContent = '表情テスト: ' + emo;
     }
-
     function previewProsody(emo) {
-      syncVoiceInputsToStorage();
+      syncVoice();
       var sample = PROSODY_SAMPLES[emo] || PROSODY_SAMPLES.normal;
       if (typeof setEmotion === 'function') { currentEmotion = emo; setEmotion(emo); }
       $('ai-line').textContent = sample;
-      if (typeof speakText === 'function') {
-        speakText(sample, emo);
-      } else if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        var u = new SpeechSynthesisUtterance(sample);
-        u.lang = 'ja-JP';
-        u.pitch = parseFloat($('pitch-slider').value);
-        u.rate = parseFloat($('rate-slider').value);
-        window.speechSynthesis.speak(u);
-      }
+      if (typeof speakText === 'function') speakText(sample, emo);
+      else if ('speechSynthesis' in window) { window.speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(sample); u.lang = 'ja-JP'; u.pitch = parseFloat($('pitch-slider').value); u.rate = parseFloat($('rate-slider').value); window.speechSynthesis.speak(u); }
     }
-
-    function testVoice() {
-      syncVoiceInputsToStorage();
-      var sample = 'こんにちは！今日は、いいお天気ですね？えっと、準備はばっちりですよ！';
-      if (typeof speakText === 'function') {
-        speakText(sample, 'normal');
-      } else if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        var u = new SpeechSynthesisUtterance(sample);
-        u.lang = 'ja-JP';
-        u.pitch = parseFloat($('pitch-slider').value);
-        u.rate = parseFloat($('rate-slider').value);
-        window.speechSynthesis.speak(u);
-      }
-    }
-
+    function testVoice() { syncVoice(); var s = 'こんにちは！今日は、いいお天気ですね？えっと、準備はばっちりですよ！'; if (typeof speakText === 'function') speakText(s, 'normal'); else if ('speechSynthesis' in window) { window.speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(s); u.lang = 'ja-JP'; window.speechSynthesis.speak(u); } }
     function saveSettings() {
       var model = $('model-select').value === '__custom__' ? ($('custom-model-input').value.trim() || DEFAULT_MODEL) : $('model-select').value;
-      localStorage.setItem(KEYS.KEY, $('api-key-input').value.replace(/\s+/g, ''));
-      localStorage.setItem(KEYS.MODEL, model);
-      localStorage.setItem(KEYS.PERSONA, $('persona-input').value.trim() || DEFAULT_PERSONA);
-      syncVoiceInputsToStorage();
-      closeSettings();
+      lsSet(KEYS.KEY, $('api-key-input').value.replace(/\s+/g, ''));
+      lsSet(KEYS.MODEL, model);
+      lsSet(KEYS.PERSONA, $('persona-input').value.trim() || DEFAULT_PERSONA);
+      syncVoice(); closeSettings();
       $('ai-line').textContent = '設定を保存したよ！抑揚をつけてお話しするね。';
     }
+    window.addEventListener('load', function() { if (!window.__APP_READY && $('ai-line')) $('ai-line').textContent = '⚠️ コード後半が途中で切れています。GitHub上のindex.htmlの末尾が</html>になっているか確認してください。'; });
   </script>
-
-  <!-- スクリプト2：抑揚エンジン・モデル取得・アバター・発話中まばたき・API通信 -->
   <script>
-    var MAX_HISTORY = 20;
-    var VALID_EMOTIONS = ['normal', 'joy', 'surprise', 'think', 'angry', 'tilt', 'shy', 'sad'];
-    var EXT_LIST = ['.webp', '.png', '.jpg', '.jpeg', '.WEBP', '.PNG'];
-    var EMOTION_PROSODY = {
-      normal:   { pitch:  0.00, rate:  0.00, pauseScale: 1.00, label: '通常' },
-      joy:      { pitch:  0.08, rate:  0.06, pauseScale: 0.85, label: '喜び' },
-      surprise: { pitch:  0.14, rate:  0.09, pauseScale: 0.78, label: '驚き' },
-      angry:    { pitch:  0.06, rate:  0.08, pauseScale: 0.82, label: '怒り' },
-      tilt:     { pitch:  0.07, rate: -0.02, pauseScale: 1.08, label: '疑問' },
-      think:    { pitch: -0.03, rate: -0.05, pauseScale: 1.15, label: '思考' },
-      shy:      { pitch: -0.04, rate: -0.07, pauseScale: 1.18, label: '照れ' },
-      sad:      { pitch: -0.09, rate: -0.10, pauseScale: 1.32, label: '悲しみ' }
-    };
+    var MAX_HISTORY = 20, VALID_EMOTIONS = ['normal', 'joy', 'surprise', 'think', 'angry', 'tilt', 'shy', 'sad'], EXT_LIST = ['.webp', '.png', '.jpg', '.jpeg', '.WEBP', '.PNG'];
+    var EMOTION_PROSODY = { normal: { p: 0, r: 0, ps: 1, lb: '通常' }, joy: { p: 0.08, r: 0.06, ps: 0.85, lb: '喜び' }, surprise: { p: 0.14, r: 0.09, ps: 0.78, lb: '驚き' }, angry: { p: 0.06, r: 0.08, ps: 0.82, lb: '怒り' }, tilt: { p: 0.07, r: -0.02, ps: 1.08, lb: '疑問' }, think: { p: -0.03, r: -0.05, ps: 1.15, lb: '思考' }, shy: { p: -0.04, r: -0.07, ps: 1.18, lb: '照れ' }, sad: { p: -0.09, r: -0.10, ps: 1.32, lb: '悲しみ' } };
     var FALLBACK_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><rect width="300" height="400" fill="#e0f2fe"/><circle cx="150" cy="145" r="56" fill="#0ea5e9" opacity="0.8"/><path d="M70 330 C70 250,230 250,230 330" fill="#0ea5e9" opacity="0.6"/><text x="150" y="370" font-size="13" fill="#0369a1" text-anchor="middle">normal.webp を配置してください</text></svg>');
-
-    var chatHistory = [], currentEmotion = 'normal', lastRequestedEmotion = 'normal', currentExtIdx = 0;
-    var resolvedExtCache = {};
-    var lipTimer = null, blinkTimer = null, normalSwitchTimer = null;
-    var chunkSafeTimer = null, chunkPauseTimer = null, speechSessionId = 0;
+    var chatHistory = [], currentEmotion = 'normal', lastReqEmo = 'normal', extIdx = 0, extCache = {};
+    var lipTimer = null, blinkTimer = null, normTimer = null, safeTimer = null, pauseTimer = null, sid = 0;
     var isSpeaking = false, isRecording = false, isProcessing = false, isMouthOpen = false;
-    var blinkImgOk = false, normal2ImgOk = false, isNormal2Active = false, lastBlinkTime = 0;
-
-    function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
-    function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
-    function getPlainText(s) { return String(s || '').replace(/[。！？!?、,…\s「」『』（）()]/g, ''); }
-
+    var blinkOk = false, norm2Ok = false, isNorm2 = false, lastBlink = 0;
+    function clamp(v, mn, mx) { return Math.max(mn, Math.min(mx, v)); }
+    function plainText(s) { return String(s || '').replace(/[。！？!?、,…\s「」『』（）()]/g, ''); }
     function buildSystemPrompt() {
-      var basePersona = localStorage.getItem(KEYS.PERSONA) || DEFAULT_PERSONA;
-      var now = new Date();
-      var days = ['日', '月', '火', '水', '木', '金', '土'];
-      var hh = ('0' + now.getHours()).slice(-2);
-      var mm = ('0' + now.getMinutes()).slice(-2);
-      var h = now.getHours();
-      var period = h < 5 ? '深夜' : (h < 11 ? '朝' : (h < 17 ? '昼' : (h < 22 ? '夜' : '深夜')));
-      var dtInfo = '【現在の日時情報】' + now.getFullYear() + '年' + (now.getMonth() + 1) + '月' + now.getDate() + '日（' + days[now.getDay()] + '曜日） ' + hh + '時' + mm + '分（時間帯:' + period + '）。会話に日時や時間帯を自然に反映すること。';
-      var emotionRule = '【最重要：感情タグ出力ルール】返答の1文字目には必ず半角角括弧で [normal] [joy] [surprise] [think] [angry] [tilt] [shy] [sad] のいずれか1つだけを出力し、直後に本文を書くこと（例：[shy] そ、そんなこと言われたら照れるよ…）。照れ・赤面は[shy]、怒り・むくれは[angry]、首をかしげる・疑問は[tilt]、悲しみ・困りは[sad]、喜びは[joy]、驚きは[surprise]、考え中は[think]を必ず選ぶこと。';
-      var prosodyRule = '【読み上げ・抑揚ルール】音声に自然な抑揚が付くよう、息継ぎの位置に読点「、」をこまめに入れ、感情に応じて「！」「？」「…」を使い分けること。冒頭に「えっと、」「わあ、」「ねえ、」「あのね、」などの自然な相づちや感嘆詞を時折入れ、本文は1〜2文・65文字以内（難読漢字はひらがな）にすること。';
-      return emotionRule + '\n\n' + prosodyRule + '\n\n' + basePersona + '\n\n' + dtInfo;
+      var bp = lsGet(KEYS.PERSONA, DEFAULT_PERSONA), n = new Date(), days = ['日', '月', '火', '水', '木', '金', '土'], h = n.getHours();
+      var hh = ('0' + h).slice(-2), mm = ('0' + n.getMinutes()).slice(-2), per = h < 5 ? '深夜' : (h < 11 ? '朝' : (h < 17 ? '昼' : (h < 22 ? '夜' : '深夜')));
+      var dt = '【現在の日時情報】' + n.getFullYear() + '年' + (n.getMonth() + 1) + '月' + n.getDate() + '日（' + days[n.getDay()] + '曜日） ' + hh + '時' + mm + '分（時間帯:' + per + '）。会話に日時や時間帯を自然に反映すること。';
+      var er = '【最重要：感情タグ出力ルール】返答の1文字目には必ず半角角括弧で [normal] [joy] [surprise] [think] [angry] [tilt] [shy] [sad] のいずれか1つだけを出力し、直後に本文を書くこと。照れ=[shy]、怒り=[angry]、首をかしげる・疑問=[tilt]、悲しみ=[sad]、喜び=[joy]、驚き=[surprise]、思考=[think]を選ぶこと。';
+      var pr = '【読み上げ・抑揚ルール】息継ぎの位置に読点「、」をこまめに入れ、感情に応じて「！」「？」「…」を使い分けること。冒頭に「えっと、」「わあ、」「ねえ、」「あのね、」などの相づちを時折入れ、本文は1〜2文・65文字以内（難読漢字はひらがな）にすること。';
+      return er + '\n\n' + pr + '\n\n' + bp + '\n\n' + dt;
     }
-
-    async function fetchModels(silent) {
+    function fetchModels(silent) {
       var key = $('api-key-input').value.replace(/\s+/g, ''), st = $('model-status-text');
       if (!key) { if (!silent) st.textContent = '⚠️ 先に上の欄へAPIキーを入力してください。'; return; }
       st.textContent = '🔄 一覧取得中...';
-      try {
-        var res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(key));
-        var data = await res.json();
-        if (!res.ok) throw new Error((data.error && data.error.message) || ('HTTP ' + res.status));
-        var list = (data.models || []).filter(function(m) {
-          return Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.indexOf('generateContent') !== -1 && m.name.indexOf('gemini') !== -1;
-        }).map(function(m) { return m.name.replace(/^models\//, ''); });
-        if (!list.length) throw new Error('利用可能なモデルがありません。');
-        list.sort(function(a, b) {
-          var r = function(id) { return id.indexOf('flash-lite') !== -1 ? 0 : (id.indexOf('flash') !== -1 ? 1 : 2); };
-          return (r(a) - r(b)) || b.localeCompare(a);
-        });
-        var saved = localStorage.getItem(KEYS.MODEL) || DEFAULT_MODEL, sel = $('model-select');
-        sel.innerHTML = '';
-        list.forEach(function(id) {
-          var o = document.createElement('option'); o.value = id;
-          o.textContent = id.indexOf('lite') !== -1 ? id + '（高速推奨）' : id;
-          sel.appendChild(o);
-        });
-        var cOpt = document.createElement('option'); cOpt.value = '__custom__'; cOpt.textContent = '手動でモデル名を入力する...';
-        sel.appendChild(cOpt);
-        sel.value = list.indexOf(saved) !== -1 ? saved : list[0];
-        toggleCustomModel();
-        st.textContent = '✅ ' + list.length + '件取得完了。';
-      } catch (e) { st.textContent = '⚠️ 取得失敗: ' + e.message; }
+      fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(key))
+        .then(function(res) { return res.json().then(function(d) { return { ok: res.ok, s: res.status, d: d }; }); })
+        .then(function(r) {
+          if (!r.ok) throw new Error((r.d.error && r.d.error.message) || ('HTTP ' + r.s));
+          var list = (r.d.models || []).filter(function(m) { return Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.indexOf('generateContent') !== -1 && m.name.indexOf('gemini') !== -1; }).map(function(m) { return m.name.replace(/^models\//, ''); });
+          if (!list.length) throw new Error('利用可能なモデルがありません。');
+          list.sort(function(a, b) { var rk = function(id) { return id.indexOf('flash-lite') !== -1 ? 0 : (id.indexOf('flash') !== -1 ? 1 : 2); }; return (rk(a) - rk(b)) || b.localeCompare(a); });
+          var saved = lsGet(KEYS.MODEL, DEFAULT_MODEL), sel = $('model-select');
+          sel.innerHTML = '';
+          list.forEach(function(id) { var o = document.createElement('option'); o.value = id; o.textContent = id.indexOf('lite') !== -1 ? id + '（高速推奨）' : id; sel.appendChild(o); });
+          var c = document.createElement('option'); c.value = '__custom__'; c.textContent = '手動でモデル名を入力する...'; sel.appendChild(c);
+          sel.value = list.indexOf(saved) !== -1 ? saved : list[0];
+          toggleCustomModel(); st.textContent = '✅ ' + list.length + '件取得完了。';
+        })
+        .catch(function(e) { st.textContent = '⚠️ 取得失敗: ' + e.message; });
     }
-
-    function probeImage(baseName, onFound, onMissing) {
-      var idx = 0;
-      function tryNext() {
-        if (idx >= EXT_LIST.length) { if (onMissing) onMissing(); return; }
-        var file = baseName + EXT_LIST[idx++];
-        var im = new Image();
-        im.onload = function() { resolvedExtCache[baseName] = file; if (onFound) onFound(file); };
-        im.onerror = tryNext;
-        im.src = file;
+    function probeImage(name, ok, ng) {
+      var i = 0;
+      function next() {
+        if (i >= EXT_LIST.length) { if (ng) ng(); return; }
+        var f = name + EXT_LIST[i++], im = new Image();
+        im.onload = function() { extCache[name] = f; if (ok) ok(f); };
+        im.onerror = next;
+        im.src = f;
       }
-      tryNext();
+      next();
     }
-
-    probeImage('blink', function(file) { blinkImgOk = true; $('avatar-blink').setAttribute('src', file); }, function() { blinkImgOk = false; });
-    probeImage('normal2', function(file) { normal2ImgOk = true; $('avatar-normal2').setAttribute('src', file); }, function() { normal2ImgOk = false; });
-    probeImage('talk', function(file) { $('avatar-talk').setAttribute('src', file); }, null);
-
-    $('avatar-base').onload = function() {
-      var s = $('avatar-base').getAttribute('src');
-      if (s && s.indexOf('data:') !== 0) resolvedExtCache[lastRequestedEmotion] = s;
-    };
+    probeImage('blink', function(f) { blinkOk = true; $('avatar-blink').setAttribute('src', f); }, function() { blinkOk = false; });
+    probeImage('normal2', function(f) { norm2Ok = true; $('avatar-normal2').setAttribute('src', f); }, function() { norm2Ok = false; });
+    probeImage('talk', function(f) { $('avatar-talk').setAttribute('src', f); }, null);
+    $('avatar-base').onload = function() { var s = $('avatar-base').getAttribute('src'); if (s && s.indexOf('data:') !== 0) extCache[lastReqEmo] = s; };
     $('avatar-base').onerror = function() {
-      currentExtIdx++;
-      if (currentExtIdx < EXT_LIST.length) {
-        $('avatar-base').setAttribute('src', lastRequestedEmotion + EXT_LIST[currentExtIdx]);
-        return;
-      }
-      if (lastRequestedEmotion !== 'normal') {
-        $('emotion-badge').textContent = lastRequestedEmotion + '(画像なし)';
-        lastRequestedEmotion = 'normal';
-        currentExtIdx = 0;
-        $('avatar-base').setAttribute('src', resolvedExtCache.normal || 'normal.webp');
-      } else {
-        $('avatar-base').setAttribute('src', FALLBACK_SVG);
-      }
+      if (($('avatar-base').getAttribute('src') || '').indexOf('data:') === 0) return;
+      extIdx++;
+      if (extIdx < EXT_LIST.length) { $('avatar-base').setAttribute('src', lastReqEmo + EXT_LIST[extIdx]); return; }
+      if (lastReqEmo !== 'normal') { $('emotion-badge').textContent = lastReqEmo + '(画像なし)'; lastReqEmo = 'normal'; extIdx = 0; $('avatar-base').setAttribute('src', extCache.normal || 'normal.webp'); }
+      else { $('avatar-base').setAttribute('src', FALLBACK_SVG); }
     };
-    $('avatar-normal2').onerror = function() { normal2ImgOk = false; isNormal2Active = false; $('avatar-normal2').classList.remove('visible'); };
-    $('avatar-blink').onerror = function() { blinkImgOk = false; $('avatar-blink').classList.remove('closing'); };
+    $('avatar-normal2').onerror = function() { norm2Ok = false; isNorm2 = false; $('avatar-normal2').classList.remove('visible'); };
+    $('avatar-blink').onerror = function() { blinkOk = false; $('avatar-blink').classList.remove('closing'); };
     $('avatar-talk').onerror = function() { $('avatar-talk').classList.remove('visible'); };
-
-    function setNormalVariant(useSecond) {
-      if (useSecond && normal2ImgOk && currentEmotion === 'normal' && !isSpeaking) {
-        $('avatar-blink').classList.remove('closing');
-        isNormal2Active = true;
-        $('avatar-normal2').classList.add('visible');
-      } else {
-        isNormal2Active = false;
-        $('avatar-normal2').classList.remove('visible');
-      }
-    }
-
-    function setEmotion(e) {
-      var key = VALID_EMOTIONS.indexOf(e) !== -1 ? e : 'normal';
-      lastRequestedEmotion = key;
-      currentExtIdx = 0;
-      $('emotion-badge').textContent = key;
-      var targetFile = resolvedExtCache[key] || (key + EXT_LIST[0]);
-      if ($('avatar-base').getAttribute('src') !== targetFile) $('avatar-base').setAttribute('src', targetFile);
-      if (key !== 'normal' || isSpeaking) {
-        $('avatar-blink').classList.remove('closing');
-        setNormalVariant(false);
-      }
-    }
-
-    function scheduleNormalSwitch() {
-      if (normalSwitchTimer) clearTimeout(normalSwitchTimer);
-      var delay = isNormal2Active ? (3500 + Math.random() * 2000) : (6500 + Math.random() * 4500);
-      normalSwitchTimer = setTimeout(function() {
-        if (currentEmotion === 'normal' && !isSpeaking && normal2ImgOk) {
-          setNormalVariant(!isNormal2Active && Math.random() < 0.45);
-        } else {
-          setNormalVariant(false);
-        }
-        scheduleNormalSwitch();
-      }, delay);
-    }
-    scheduleNormalSwitch();
-
-    function performSingleBlink(onDone) {
-      if (currentEmotion !== 'normal' || isNormal2Active || !blinkImgOk || (isSpeaking && isMouthOpen)) {
-        $('avatar-blink').classList.remove('closing');
-        if (onDone) onDone();
-        return;
-      }
-      lastBlinkTime = Date.now();
-      var blinkEl = $('avatar-blink');
-      blinkEl.classList.add('closing');
-      setTimeout(function() {
-        blinkEl.classList.remove('closing');
-        if (onDone) onDone();
-      }, 95);
-    }
-
-    function scheduleBlink() {
-      if (blinkTimer) clearTimeout(blinkTimer);
-      blinkTimer = setTimeout(function() {
-        if (!isSpeaking) {
-          performSingleBlink(function() {
-            if (Math.random() < 0.16 && !isSpeaking && currentEmotion === 'normal' && !isNormal2Active && blinkImgOk) {
-              setTimeout(function() { performSingleBlink(scheduleBlink); }, 170);
-            } else {
-              scheduleBlink();
-            }
-          });
-        } else {
-          scheduleBlink();
-        }
-      }, 3200 + Math.random() * 3400);
-    }
-    scheduleBlink();
-
-    function setStatus(cls, label) { $('status-dot').className = 'dot ' + cls; $('status-text').textContent = label; }
-
-    function pauseMouthForBreath() {
-      if (lipTimer) { clearTimeout(lipTimer); lipTimer = null; }
-      isMouthOpen = false;
-      $('avatar-talk').classList.remove('visible');
-      if (currentEmotion === 'normal' && blinkImgOk && (Date.now() - lastBlinkTime > 2600)) {
-        performSingleBlink();
-      }
-    }
-
-    function startChunkLipSync(chunkText) {
-      if (lipTimer) { clearTimeout(lipTimer); lipTimer = null; }
-      isSpeaking = true;
-      isMouthOpen = false;
-      $('avatar-blink').classList.remove('closing');
-      setNormalVariant(false);
-      $('avatar-wrapper').classList.add('speaking');
-      setStatus('speaking', '発話中');
-      var i = 0, chars = Array.from(chunkText || '');
-      function step() {
-        if (!isSpeaking) return;
-        var ch = chars[i] || '';
-        i = (i + 1) % Math.max(1, chars.length);
-        if ('、。！？!?… ,.\n'.indexOf(ch) !== -1) {
-          isMouthOpen = false;
-          $('avatar-talk').classList.remove('visible');
-          if (currentEmotion === 'normal' && blinkImgOk && (Date.now() - lastBlinkTime > 2800)) performSingleBlink();
-          lipTimer = setTimeout(step, 200);
-          return;
-        }
-        isMouthOpen = !isMouthOpen;
-        if (isMouthOpen) {
-          $('avatar-talk').classList.add('visible');
-          lipTimer = setTimeout(step, 95 + Math.random() * 85);
-        } else {
-          $('avatar-talk').classList.remove('visible');
-          if (currentEmotion === 'normal' && blinkImgOk && (Date.now() - lastBlinkTime > 3600)) {
-            performSingleBlink();
-            lipTimer = setTimeout(step, 120);
-          } else {
-            lipTimer = setTimeout(step, 90 + Math.random() * 80);
-          }
-        }
-      }
-      step();
-    }
-
-    function stopLipSync() {
-      isSpeaking = false;
-      isMouthOpen = false;
-      if (lipTimer) { clearTimeout(lipTimer); lipTimer = null; }
-      $('avatar-talk').classList.remove('visible');
-      $('avatar-wrapper').classList.remove('speaking');
-      $('prosody-line').textContent = '';
-      setEmotion(currentEmotion);
-      if (!isRecording && !isProcessing) setStatus('', '待機中');
-    }
-
-    function cancelAllSpeech() {
-      speechSessionId++;
-      if (chunkSafeTimer) { clearTimeout(chunkSafeTimer); chunkSafeTimer = null; }
-      if (chunkPauseTimer) { clearTimeout(chunkPauseTimer); chunkPauseTimer = null; }
-      if ('speechSynthesis' in window) {
-        try { window.speechSynthesis.cancel(); } catch (e) {}
-      }
-      stopLipSync();
-    }
-
-    // 文節分割＆句読点タイプ判定（抑揚制御用）
-    function splitIntoSpeechChunks(text) {
-      var src = String(text || '')
-        .replace(/[*#`]/g, '')
-        .replace(/…+/g, '…')
-        .replace(/\.{3,}/g, '…')
-        .replace(/[ \t\r]+/g, ' ')
-        .trim();
-      if (!src) return [];
-
-      var rawParts = src.match(/[^。！？!?、,…\n]+[。！？!?、,…\n]*/g) || [src];
-      var merged = [];
-      for (var i = 0; i < rawParts.length; i++) {
-        var part = rawParts[i].trim();
-        if (!part) continue;
-        var plain = getPlainText(part);
-        if (!plain) {
-          if (merged.length > 0) merged[merged.length - 1] += part;
-          continue;
-        }
-        // 「そ、」「あ、」のような1文字の言い淀みは次フレーズと結合して自然に読ませる
-        if (plain.length === 1 && /[、,]$/.test(part) && i + 1 < rawParts.length) {
-          rawParts[i + 1] = part + rawParts[i + 1];
-          continue;
-        }
-        merged.push(part);
-      }
-
-      return merged.map(function(seg) {
-        var type = 'normal';
-        if (/[？?][」』）)]*\s*$/.test(seg)) type = 'question';
-        else if (/[！!][」』）)]*\s*$/.test(seg)) type = 'exclaim';
-        else if (/…[」』）)]*\s*$/.test(seg)) type = 'ellipsis';
-        else if (/[、,]\s*$/.test(seg)) type = 'comma';
-        else if (/[。\n][」』）)]*\s*$/.test(seg)) type = 'period';
-
-        var ttsText = seg.replace(/…+/g, '').replace(/[「」『』]/g, '').trim();
-        var plain = getPlainText(ttsText);
-        if (type === 'normal' || type === 'period') {
-          if (/(ですか|ますか|でしょうか|かな|かなあ|っけ|ですかね|ますかね|じゃないかな|ないかな)[。]?$/.test(ttsText)) {
-            type = 'softQuestion';
-          }
-        }
-        return { displayText: seg, ttsText: ttsText, plain: plain, type: type };
-      }).filter(function(c) { return c.plain.length > 0; });
-    }
-
-    function computeChunkProsody(chunk, idx, emotion, basePitch, baseRate, strength) {
-      var emo = EMOTION_PROSODY[emotion] || EMOTION_PROSODY.normal;
-      var pOff = emo.pitch;
-      var rOff = emo.rate;
-      var pauseAfter = 220;
-      var tag = '';
-
-      if (chunk.type === 'question') {
-        pOff += 0.12; rOff += 0.02; pauseAfter = 260; tag = '疑問上昇';
-      } else if (chunk.type === 'softQuestion') {
-        pOff += 0.06; rOff += 0.00; pauseAfter = 240; tag = '語尾やわらか';
-      } else if (chunk.type === 'exclaim') {
-        pOff += 0.08; rOff += 0.05; pauseAfter = 220; tag = '感嘆強調';
-      } else if (chunk.type === 'ellipsis') {
-        pOff -= 0.04; rOff -= 0.08; pauseAfter = 310; tag = '余韻の間';
-      } else if (chunk.type === 'comma') {
-        pOff += (idx % 2 === 0 ? 0.03 : 0.01); pauseAfter = 140; tag = '継続抑揚';
-      } else if (chunk.type === 'period') {
-        pOff -= 0.02; pauseAfter = 250; tag = '結び';
-      }
-
-      if (/^(えっと|えーと|あのね|あの|うーん|んー|まあ|なんか|ちょっと|えー)$/.test(chunk.plain)) {
-        pOff -= 0.03; rOff -= 0.09; pauseAfter = 170; tag = '間投詞';
-      } else if (/^(わあ|わー|きゃあ|きゃー|おお|おー|へえ|へー|えっ|あっ|やったあ|やったー|すごーい|すごい|ほんと|ほんとに|うわあ|うわー)$/.test(chunk.plain)) {
-        pOff += 0.07; rOff += 0.03; pauseAfter = 160; tag = '感嘆詞';
-      }
-
-      return {
-        pitch: clamp(basePitch + pOff * strength, 0.60, 1.85),
-        rate: clamp(baseRate + rOff * strength, 0.65, 1.60),
-        pauseAfter: clamp(Math.round(pauseAfter * emo.pauseScale), 80, 440),
-        label: emo.label,
-        tag: tag
-      };
-    }
-
-    function unlockAudio() {
-      if (!('speechSynthesis' in window)) return;
-      try {
-        window.speechSynthesis.cancel();
-        var u = new SpeechSynthesisUtterance('');
-        u.volume = 0;
-        window.speechSynthesis.speak(u);
-      } catch (e) {}
-    }
-
-    function speakText(text, emoOverride) {
-      cancelAllSpeech();
-      if (!('speechSynthesis' in window) || !text) return;
-      var mySession = speechSessionId;
-      var emo = VALID_EMOTIONS.indexOf(emoOverride) !== -1 ? emoOverride : currentEmotion;
-      var vName = localStorage.getItem(KEYS.VOICE) || '';
-      var voiceObj = vName ? getJpVoices().find(function(v) { return v.name === vName; }) : null;
-      var basePitch = parseFloat(localStorage.getItem(KEYS.PITCH) || '1.00');
-      var baseRate = parseFloat(localStorage.getItem(KEYS.RATE) || '1.00');
-      if (!isFinite(basePitch)) basePitch = 1.00;
-      if (!isFinite(baseRate)) baseRate = 1.00;
-
-      var prosodyEnabled = localStorage.getItem(KEYS.PROSODY) !== '0';
-      var strength = parseFloat(localStorage.getItem(KEYS.PROSODY_STRENGTH) || '1.00');
-      if (!isFinite(strength)) strength = 1.00;
-
-      var chunks = splitIntoSpeechChunks(text);
-      if (!prosodyEnabled || chunks.length === 0) {
-        var clean = String(text).replace(/[*#`]/g, '').replace(/…+/g, '、').trim();
-        if (!clean) return;
-        try {
-          var uSingle = new SpeechSynthesisUtterance(clean);
-          uSingle.lang = 'ja-JP';
-          if (voiceObj) uSingle.voice = voiceObj;
-          uSingle.pitch = clamp(basePitch, 0.60, 1.85);
-          uSingle.rate = clamp(baseRate, 0.65, 1.60);
-          $('prosody-line').textContent = '抑揚: OFF（高さ ' + uSingle.pitch.toFixed(2) + ' / 速さ ' + uSingle.rate.toFixed(2) + '）';
-          uSingle.onstart = function() { if (mySession === speechSessionId) startChunkLipSync(clean); };
-          uSingle.onend = function() { if (mySession === speechSessionId) stopLipSync(); };
-          uSingle.onerror = function() { if (mySession === speechSessionId) stopLipSync(); };
-          window.speechSynthesis.speak(uSingle);
-          startChunkLipSync(clean);
-          chunkSafeTimer = setTimeout(function() { if (mySession === speechSessionId) stopLipSync(); }, Math.max(1800, clean.length * 210));
-        } catch (e) { stopLipSync(); }
-        return;
-      }
-
-      function playChunk(idx) {
-        if (mySession !== speechSessionId) return;
-        if (idx >= chunks.length) { stopLipSync(); return; }
-        var chunk = chunks[idx];
-        var p = computeChunkProsody(chunk, idx, emo, basePitch, baseRate, strength);
-        var u = new SpeechSynthesisUtterance(chunk.ttsText);
-        u.lang = 'ja-JP';
-        if (voiceObj) u.voice = voiceObj;
-        u.pitch = p.pitch;
-        u.rate = p.rate;
-
-        var tagPart = p.tag ? ' / ' + p.tag : '';
-        $('prosody-line').textContent = '抑揚: ' + p.label + '（高さ ' + p.pitch.toFixed(2) + ' / 速さ ' + p.rate.toFixed(2) + tagPart + '）';
-
-        var advanced = false;
-        function advance() {
-          if (advanced || mySession !== speechSessionId) return;
-          advanced = true;
-          if (chunkSafeTimer) { clearTimeout(chunkSafeTimer); chunkSafeTimer = null; }
-          if (idx + 1 < chunks.length) {
-            pauseMouthForBreath();
-            chunkPauseTimer = setTimeout(function() { playChunk(idx + 1); }, p.pauseAfter);
-          } else {
-            stopLipSync();
-          }
-        }
-
-        u.onstart = function() { if (mySession === speechSessionId) startChunkLipSync(chunk.displayText); };
-        u.onend = advance;
-        u.onerror = advance;
-        try {
-          window.speechSynthesis.speak(u);
-          startChunkLipSync(chunk.displayText);
-          var estMs = Math.max(1300, Math.round(Math.max(2, chunk.plain.length) * (230 / Math.max(0.6, p.rate)) + 850));
-          chunkSafeTimer = setTimeout(advance, estMs);
-        } catch (e) { advance(); }
-      }
-
-      playChunk(0);
-    }
+    function setNormal2(on) { if (on && norm2Ok && currentEmotion === 'normal' && !isSpeaking) { $('avatar-blink').classList.remove
