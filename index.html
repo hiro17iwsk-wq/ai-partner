@@ -29,7 +29,7 @@
     #avatar-base { z-index: 1; }
     #avatar-normal2 { z-index: 2; opacity: 0; transition: opacity 0.25s ease-in-out; }
     #avatar-normal2.visible { opacity: 1; }
-    #avatar-blink { z-index: 3; opacity: 0; }
+    #avatar-blink { z-index: 6; opacity: 0; }
     #avatar-blink.closing { opacity: 1; }
     #avatar-talk { z-index: 4; opacity: 0; transition: opacity 0.18s cubic-bezier(0.22, 1, 0.36, 1); }
     #avatar-talk.visible { opacity: 1; }
@@ -402,7 +402,7 @@
       ob.textContent = target === 'off' ? 'オフ' : '昼';
       ob.className = 'badge ' + target;
       blinkOk = false; norm2Ok = false; talkOk = false; isNorm2 = false;
-      $('avatar-blink').classList.remove('closing');
+      // まばたき中は closing を維持して視認性を確保
       $('avatar-normal2').classList.remove('visible');
       $('avatar-talk').classList.remove('visible');
       $('avatar-blink').setAttribute('src', BLANK_GIF);
@@ -496,7 +496,7 @@
       }, d);
     }
     function doBlink(done) {
-      if (isEmotionShown || isNorm2 || !blinkOk || (speechPhase !== 'idle' && speechPhase !== 'speaking') || (speechPhase === 'speaking' && isMouthOpen)) {
+      if (isNorm2 || !blinkOk || isRecording || isProcessing || (speechPhase === 'speaking' && isMouthOpen)) {
         $('avatar-blink').classList.remove('closing');
         if (done) done();
         return;
@@ -508,9 +508,9 @@
     function scheduleBlink() {
       if (blinkTimer) clearTimeout(blinkTimer);
       blinkTimer = setTimeout(function() {
-        if (speechPhase === 'idle' && currentEmotion === 'normal' && !isEmotionShown && !isNorm2 && !isRecording && !isProcessing && blinkOk) {
+        if (!isNorm2 && !isRecording && !isProcessing && blinkOk && speechPhase !== 'speaking') {
           doBlink(function() {
-            if (Math.random() < 0.18 && speechPhase === 'idle' && currentEmotion === 'normal' && !isEmotionShown && !isNorm2 && blinkOk) {
+            if (Math.random() < 0.18 && !isNorm2 && !isRecording && !isProcessing && blinkOk && speechPhase !== 'speaking') {
               setTimeout(function() { doBlink(scheduleBlink); }, 170);
             } else { scheduleBlink(); }
           });
@@ -773,8 +773,24 @@
               showEmotionLayer(sentEmo, { opacity: 1 });
               $('prosody-line').textContent = '表情表示中（発話終了後 5秒）...';
               setStatus('', '表情表示中');
-              outroTimer = setTimeout(function() { if (my === sid) enterIdleNormal(true); }, EMO_FINAL_OUTRO_MS);
+              outroTimer = setTimeout(function() {
+                if (my !== sid) return;
+                if (blinkOk) {
+                  doBlink(function() { scheduleBlink(); });
+                }
+                if (chatHistory.length === 0) {
+                  enterIdleNormal(true);
+                } else {
+                  speechPhase = 'idle';
+                  setStatus('', '待機中');
+                  scheduleNorm();
+                  scheduleBlink();
+                }
+              }, EMO_FINAL_OUTRO_MS);
             } else {
+              if (chatHistory.length > 0 && blinkOk) {
+                doBlink(function() { scheduleBlink(); });
+              }
               enterIdleNormal(true);
             }
           }
