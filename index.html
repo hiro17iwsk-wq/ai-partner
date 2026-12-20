@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#e0f2fe" />
-  <title>AI Partner v18</title>
+  <title>AI Partner v20</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif; background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 55%, #dbeafe 100%); color: #0f172a; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
@@ -74,7 +74,7 @@
       <div class="badge" id="history-badge">0/10</div>
       <div class="badge day" id="outfit-badge">昼</div>
       <div class="badge" id="emotion-badge" style="color:#0369a1;">normal</div>
-      <div class="badge" style="color:#0284c7;font-weight:800;">v18</div>
+      <div class="badge" style="color:#0284c7;font-weight:800;">v20</div>
     </div>
     <div class="header-actions">
       <button type="button" class="icon-btn" onclick="clearHistory()">履歴クリア</button>
@@ -106,7 +106,7 @@
   </footer>
   <div class="modal-backdrop" id="modal-backdrop" onclick="if(event.target===this)closeSettings();">
     <div class="modal">
-      <h2><span>エージェント設定（v18）</span><button type="button" class="icon-btn" onclick="closeSettings()">✕</button></h2>
+      <h2><span>エージェント設定（v20）</span><button type="button" class="icon-btn" onclick="closeSettings()">✕</button></h2>
       <div class="field"><label>1. Gemini APIキー（端末内のみに保存）</label><input type="password" id="api-key-input" placeholder="AIzaSy..." /></div>
       <div class="field">
         <label>2. 使用モデル（lite系がスマホ最速・推奨）</label>
@@ -232,7 +232,7 @@
     window.addEventListener('load', function() { if (!window.__APP_READY && $('ai-line')) $('ai-line').textContent = '⚠️ コード後半が途中で切れています。GitHub上のindex.htmlの末尾が</html>になっているか確認してください。'; });
   </script>
   <script>
-    var MAX_HISTORY = 20, EMO_INTRO_MS = 2500, EMO_OUTRO_MS = 5000, IDLE_RETURN_MS = 10000;
+    var MAX_HISTORY = 20, EMO_SENT_INTRO_MS = 2000, EMO_SENT_OUTRO_MS = 2000, EMO_FINAL_OUTRO_MS = 5000, IDLE_RETURN_MS = 10000;
     var VALID_EMOTIONS = ['normal', 'joy', 'surprise', 'think', 'angry', 'tilt', 'shy', 'sad'];
     var EXTRA_EMOS = ['joy', 'surprise', 'think', 'angry', 'tilt', 'shy', 'sad'];
     var EXT_LIST = ['.webp', '.png', '.jpg', '.jpeg', '.WEBP', '.PNG'];
@@ -240,7 +240,7 @@
     var BUSY_MSG = 'ごめん。よく聞こえなかったから、もう一度話してくれる？';
     var EMO_JP_MAP = { '通常': 'normal', '喜び': 'joy', '笑顔': 'joy', '笑い': 'joy', '驚き': 'surprise', '思考': 'think', '考え中': 'think', '怒り': 'angry', 'むくれ': 'angry', '疑問': 'tilt', '首かしげ': 'tilt', '照れ': 'shy', '照れ顔': 'shy', '赤面': 'shy', '悲しみ': 'sad', '悲しい': 'sad', 'しょんぼり': 'sad' };
     var EMO_WORDS = 'normal|joy|surprise|think|angry|tilt|shy|sad|通常|喜び|笑顔|笑い|驚き|思考|考え中|怒り|むくれ|疑問|首かしげ|照れ|照れ顔|赤面|悲しみ|悲しい|しょんぼり';
-    var TAG_RE_ONE = new RegExp('[\\[［【〔〈《(（]\\s*(' + EMO_WORDS + ')\\s*[\\]］】〕〉》)）][ \\t]*[:：]?', 'i');
+    var TAG_RE_GLOBAL = new RegExp('[\\[［【〔〈《(（]\\s*(' + EMO_WORDS + ')\\s*[\\]］】〕〉》)）][ \\t]*[:：]?', 'gi');
     var TAG_RE_ALL = new RegExp('[\\[［【〔〈《(（]\\s*(?:' + EMO_WORDS + ')\\s*[\\]］】〕〉》)）][ \\t]*[:：]?', 'gi');
     var LEAD_ORPHAN_RE = new RegExp('^\\s*(' + EMO_WORDS + ')\\s*[\\]］】〕〉》][ \\t]*[:：]?', 'i');
     var TAIL_ORPHAN_RE = new RegExp('[\\[［【]\\s*(?:' + EMO_WORDS + ')\\s*$', 'gi');
@@ -489,7 +489,7 @@
       var bp = lsGet(KEYS.PERSONA, DEFAULT_PERSONA), n = getJstNow(), days = ['日', '月', '火', '水', '木', '金', '土'], h = n.getHours();
       var hh = ('0' + h).slice(-2), mm = ('0' + n.getMinutes()).slice(-2), per = h < 5 ? '深夜' : (h < 11 ? '朝' : (h < 17 ? '昼' : (h < 22 ? '夜' : '深夜')));
       var dt = '【現在の日時情報】' + n.getFullYear() + '年' + (n.getMonth() + 1) + '月' + n.getDate() + '日（' + days[n.getDay()] + '曜日） ' + hh + '時' + mm + '分（時間帯:' + per + '）。会話に日時や時間帯を自然に反映すること。';
-      var er = '【最重要：感情タグ出力ルール】返答の1文字目に必ず半角角括弧で [normal] [joy] [surprise] [think] [angry] [tilt] [shy] [sad] のいずれか1つだけを出力し、直後に本文を書くこと。感情タグは先頭の1個のみとし、本文の途中や末尾には絶対に [shy] などのタグや画像ファイル名を書かないこと。照れ=[shy]、怒り=[angry]、首をかしげる・疑問=[tilt]、悲しみ=[sad]、喜び=[joy]、驚き=[surprise]、思考=[think]を選ぶこと。';
+      var er = '【最重要：1文ごとの感情タグ出力ルール】1文ごとに先頭へ半角角括弧で [normal] [joy] [surprise] [think] [angry] [tilt] [shy] [sad] のいずれか1つを付けてから、その文の本文を書くこと。例: [surprise] えっ、ほんと？ [joy] すっごくうれしいよ！ 2文の感情が異なる場合は別のタグを選ぶこと。ただしタグは必ず各文の先頭のみとし、文の途中・末尾や画像ファイル名は絶対に書かないこと。照れ=[shy]、怒り=[angry]、首をかしげる・疑問=[tilt]、悲しみ=[sad]、喜び=[joy]、驚き=[surprise]、思考=[think]を使うこと。';
       var pr = '【読み上げ・抑揚ルール】息継ぎの位置に読点「、」をこまめに入れ、感情に応じて「！」「？」「…」を使い分けること。冒頭に「えっと、」「わあ、」「ねえ、」「あのね、」などの相づちを時折入れ、本文は1〜2文・65文字以内（難読漢字はひらがな）にすること。';
       return er + '\n\n' + pr + '\n\n' + bp + '\n\n' + dt;
     }
@@ -609,6 +609,40 @@
         return { d: seg, t: tts, pl: p, type: t };
       }).filter(function(c) { return c.pl.length > 0; });
     }
+    function buildSentencesFromSegments(segments, prosodyOn) {
+      var list = [], i, seg, src, rawSents, j, s, pl, pieces;
+      for (i = 0; i < segments.length; i++) {
+        seg = segments[i];
+        src = stripEmotionTags(seg.text).replace(/[*#`]/g, '').replace(/…+/g, '…').replace(/\.{3,}/g, '…').replace(/[ \t\r]+/g, ' ').trim();
+        if (!src) continue;
+        rawSents = src.match(/[^。！？!?…\n]+[。！？!?…\n]*/g) || [src];
+        pieces = [];
+        for (j = 0; j < rawSents.length; j++) {
+          s = rawSents[j].trim(); if (!s) continue;
+          pl = plainText(s); if (!pl) { if (pieces.length) pieces[pieces.length - 1] += s; continue; }
+          pieces.push(s);
+        }
+        for (j = 0; j < pieces.length; j++) {
+          if (plainText(pieces[j]).length <= 3 && j + 1 < pieces.length) { pieces[j + 1] = pieces[j] + pieces[j + 1]; continue; }
+          list.push({ text: pieces[j], emotion: seg.emotion || 'normal' });
+        }
+      }
+      if (list.length >= 2 && plainText(list[list.length - 1].text).length <= 3 && list[list.length - 2].emotion === list[list.length - 1].emotion) {
+        var tail = list.pop();
+        list[list.length - 1].text += tail.text;
+      }
+      return list.map(function(item) {
+        var chs;
+        if (prosodyOn) {
+          chs = splitChunks(item.text);
+        } else {
+          var cl = item.text.replace(/[*#`]/g, '').replace(/…+/g, '、').trim();
+          chs = cl && plainText(cl) ? [{ d: cl, t: cl, pl: plainText(cl), type: 'normal', off: true }] : [];
+        }
+        if (!chs.length) return null;
+        return { text: item.text, emotion: item.emotion, chunks: chs };
+      }).filter(function(item) { return !!item; });
+    }
     function chunkProsody(c, idx, emo, bp, br, str) {
       var ep = EMOTION_PROSODY[emo] || EMOTION_PROSODY.normal, po = ep.p, ro = ep.r, pa = 150, tag = '';
       if (c.type === 'question') { po += 0.12; ro += 0.02; pa = 190; tag = '疑問上昇'; }
@@ -625,139 +659,195 @@
       if (audioUnlocked || !('speechSynthesis' in window)) return;
       try { var u = new SpeechSynthesisUtterance(''); u.volume = 0; window.speechSynthesis.speak(u); audioUnlocked = true; } catch (e) {}
     }
-    function speakText(text, emoOvr, skipHold) {
+    function speakSegments(segments, skipHold) {
       var didCancel = cancelAllSpeech();
-      var cleanAll = stripEmotionTags(text);
-      if (!('speechSynthesis' in window) || !cleanAll) { enterIdleNormal(false); return; }
-      var my = sid, emo = VALID_EMOTIONS.indexOf(emoOvr) !== -1 ? emoOvr : currentEmotion;
-      currentEmotion = emo;
+      if (!('speechSynthesis' in window) || !segments || !segments.length) { enterIdleNormal(false); return; }
+      var my = sid;
       lastInteractionTime = Date.now();
       var vn = lsGet(KEYS.VOICE, ''), vObj = vn ? getJpVoices().find(function(v) { return v.name === vn; }) : null;
       var bp = parseFloat(lsGet(KEYS.PITCH, '1.00')), br = parseFloat(lsGet(KEYS.RATE, '1.00')), str = parseFloat(lsGet(KEYS.PROSODY_STRENGTH, '1.00'));
       if (!isFinite(bp)) bp = 1.0; if (!isFinite(br)) br = 1.0; if (!isFinite(str)) str = 1.0;
-      var on = lsGet(KEYS.PROSODY, '1') !== '0', chunks = on ? splitChunks(cleanAll) : [];
-      if (!chunks.length) {
-        var cl = cleanAll.replace(/[*#`]/g, '').replace(/…+/g, '、').trim(); if (!cl) { enterIdleNormal(false); return; }
-        chunks = [{ d: cl, t: cl, pl: plainText(cl), type: 'normal', off: true }];
-      }
-      var emoKey = (normalSetIsOff ? 'off_' : '') + emo;
-      var useHold = (emo !== 'normal') && !skipHold && !missingBases[emoKey];
-      function finishToOutro() {
+      var on = lsGet(KEYS.PROSODY, '1') !== '0';
+      var sentences = buildSentencesFromSegments(segments, on);
+      if (!sentences.length) { enterIdleNormal(false); return; }
+      currentEmotion = sentences[0].emotion;
+      var firstStart = true;
+      function playSentence(sIdx, skipIntro) {
         if (my !== sid) return;
-        utterPool = [];
-        stopLip();
-        if (useHold && !missingBases[emoKey]) {
-          speechPhase = 'outro';
-          showEmotionLayer(emo);
-          $('prosody-line').textContent = '表情表示中（発話後 5秒）...';
-          setStatus('', '表情表示中');
-          outroTimer = setTimeout(function() { if (my === sid) enterIdleNormal(true); }, EMO_OUTRO_MS);
-        } else {
-          enterIdleNormal(true);
-        }
-      }
-      function play(i) {
-        if (my !== sid) return;
-        if (i >= chunks.length) { finishToOutro(); return; }
-        var c = chunks[i];
-        var pr = c.off ? { pitch: clamp(bp, 0.60, 1.85), rate: clamp(br, 0.65, 1.60), pause: 0, lb: 'OFF', tag: '' } : chunkProsody(c, i, emo, bp, br, str);
-        var u = new SpeechSynthesisUtterance(stripEmotionTags(c.t));
-        u.lang = 'ja-JP'; if (vObj) u.voice = vObj; u.pitch = pr.pitch; u.rate = pr.rate;
-        utterPool.push(u);
-        $('prosody-line').textContent = '抑揚: ' + pr.lb + '（高さ ' + pr.pitch.toFixed(2) + ' / 速さ ' + pr.rate.toFixed(2) + (pr.tag ? ' / ' + pr.tag : '') + '）';
-        var finished = false, ext = 0;
-        function armEndTimer(ms) {
-          if (endSafeTimer) clearTimeout(endSafeTimer);
-          endSafeTimer = setTimeout(function() {
-            if (finished || my !== sid) return;
-            if ((window.speechSynthesis.speaking || window.speechSynthesis.pending) && ext < 6) {
-              ext++;
-              if (window.speechSynthesis.paused) { try { window.speechSynthesis.resume(); } catch (e) {} }
-              armEndTimer(2500); return;
+        if (sIdx >= sentences.length) { enterIdleNormal(true); return; }
+        lastInteractionTime = Date.now();
+        var sent = sentences[sIdx], sentEmo = sent.emotion, chunks = sent.chunks;
+        currentEmotion = sentEmo;
+        var emoKey = (normalSetIsOff ? 'off_' : '') + sentEmo;
+        var useHold = (sentEmo !== 'normal') && !skipHold && !missingBases[emoKey];
+        var isLast = (sIdx === sentences.length - 1);
+        function finishSentence() {
+          if (my !== sid) return;
+          utterPool = [];
+          stopLip();
+          lastInteractionTime = Date.now();
+          if (!isLast) {
+            var nextEmo = sentences[sIdx + 1].emotion;
+            if (useHold && !missingBases[emoKey]) {
+              speechPhase = 'outro';
+              showEmotionLayer(sentEmo);
+              $('prosody-line').textContent = '表情表示中（' + (sIdx + 1) + '/' + sentences.length + '文目・終了 2秒）...';
+              setStatus('speaking', '表情表示中');
+              outroTimer = setTimeout(function() {
+                if (my === sid) playSentence(sIdx + 1, nextEmo === sentEmo);
+              }, EMO_SENT_OUTRO_MS);
+            } else {
+              pauseTimer = setTimeout(function() {
+                if (my === sid) playSentence(sIdx + 1, false);
+              }, 200);
             }
-            finish();
-          }, ms);
-        }
-        function finish() {
-          if (finished || my !== sid) return;
-          finished = true;
-          if (startWaitTimer) { clearTimeout(startWaitTimer); startWaitTimer = null; }
-          if (endSafeTimer) { clearTimeout(endSafeTimer); endSafeTimer = null; }
-          if (keepAliveTimer) { clearInterval(keepAliveTimer); keepAliveTimer = null; }
-          if (i + 1 < chunks.length) { pauseMouth(); pauseTimer = setTimeout(function() { if (my === sid) play(i + 1); }, pr.pause); }
-          else { finishToOutro(); }
-        }
-        u.onstart = function() {
-          if (finished || my !== sid) return;
-          if (startWaitTimer) { clearTimeout(startWaitTimer); startWaitTimer = null; }
-          if (!isSpeaking) startLip(c.d);
-          armEndTimer(Math.max(4000, Math.round(Math.max(2, c.pl.length) * (460 / Math.max(0.5, pr.rate)) + 2500)));
-          if (!isIOS && !keepAliveTimer) {
-            keepAliveTimer = setInterval(function() {
-              if (my !== sid || finished) { clearInterval(keepAliveTimer); keepAliveTimer = null; return; }
-              try { if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) { window.speechSynthesis.pause(); window.speechSynthesis.resume(); } } catch (e) {}
-            }, 9000);
+          } else {
+            if (useHold && !missingBases[emoKey]) {
+              speechPhase = 'outro';
+              showEmotionLayer(sentEmo);
+              $('prosody-line').textContent = '表情表示中（発話終了後 5秒）...';
+              setStatus('', '表情表示中');
+              outroTimer = setTimeout(function() { if (my === sid) enterIdleNormal(true); }, EMO_FINAL_OUTRO_MS);
+            } else {
+              enterIdleNormal(true);
+            }
           }
-        };
-        u.onend = finish;
-        u.onerror = function(ev) {
-          if (ev && (ev.error === 'canceled' || ev.error === 'interrupted')) { if (my === sid) enterIdleNormal(false); return; }
-          finish();
-        };
-        try {
-          if (window.speechSynthesis.paused) window.speechSynthesis.resume();
-          window.speechSynthesis.speak(u);
-          startLip(c.d);
-          startWaitTimer = setTimeout(function() {
-            if (finished || my !== sid) return;
-            if (window.speechSynthesis.speaking || window.speechSynthesis.pending) armEndTimer(Math.max(4500, Math.round(c.pl.length * 460 + 2500)));
-            else finish();
-          }, 4500);
-        } catch (e) { finish(); }
-      }
-      function beginSpeaking() {
-        if (my !== sid) return;
-        speechPhase = 'speaking';
-        hideEmotionLayer();
-        setNormal2(false);
-        $('avatar-blink').classList.remove('closing');
-        $('emotion-badge').textContent = emo === 'normal' ? 'normal' : emo + '(発話中)';
-        $('avatar-wrapper').classList.add('speaking');
-        setStatus('speaking', '発話中');
-        play(0);
-      }
-      if (useHold) {
-        speechPhase = 'intro';
-        var shown = showEmotionLayer(emo);
-        if (!shown) {
-          useHold = false;
-          if (didCancel) speakDelayTimer = setTimeout(beginSpeaking, 70); else beginSpeaking();
-        } else {
-          $('prosody-line').textContent = '表情表示中（発話前 2.5秒）...';
-          setStatus('speaking', '表情表示中');
-          introTimer = setTimeout(beginSpeaking, EMO_INTRO_MS);
         }
-      } else {
-        if (didCancel) speakDelayTimer = setTimeout(beginSpeaking, 70); else beginSpeaking();
+        function playChunk(cIdx) {
+          if (my !== sid) return;
+          if (cIdx >= chunks.length) { finishSentence(); return; }
+          var c = chunks[cIdx];
+          var pr = c.off ? { pitch: clamp(bp, 0.60, 1.85), rate: clamp(br, 0.65, 1.60), pause: 0, lb: 'OFF', tag: '' } : chunkProsody(c, cIdx, sentEmo, bp, br, str);
+          var u = new SpeechSynthesisUtterance(stripEmotionTags(c.t));
+          u.lang = 'ja-JP'; if (vObj) u.voice = vObj; u.pitch = pr.pitch; u.rate = pr.rate;
+          utterPool.push(u);
+          $('prosody-line').textContent = '抑揚: ' + pr.lb + '（高さ ' + pr.pitch.toFixed(2) + ' / 速さ ' + pr.rate.toFixed(2) + (pr.tag ? ' / ' + pr.tag : '') + '）';
+          var finished = false, ext = 0;
+          function armEndTimer(ms) {
+            if (endSafeTimer) clearTimeout(endSafeTimer);
+            endSafeTimer = setTimeout(function() {
+              if (finished || my !== sid) return;
+              if ((window.speechSynthesis.speaking || window.speechSynthesis.pending) && ext < 6) {
+                ext++;
+                if (window.speechSynthesis.paused) { try { window.speechSynthesis.resume(); } catch (e) {} }
+                armEndTimer(2500); return;
+              }
+              finish();
+            }, ms);
+          }
+          function finish() {
+            if (finished || my !== sid) return;
+            finished = true;
+            if (startWaitTimer) { clearTimeout(startWaitTimer); startWaitTimer = null; }
+            if (endSafeTimer) { clearTimeout(endSafeTimer); endSafeTimer = null; }
+            if (keepAliveTimer) { clearInterval(keepAliveTimer); keepAliveTimer = null; }
+            if (cIdx + 1 < chunks.length) { pauseMouth(); pauseTimer = setTimeout(function() { if (my === sid) playChunk(cIdx + 1); }, pr.pause); }
+            else { finishSentence(); }
+          }
+          u.onstart = function() {
+            if (finished || my !== sid) return;
+            if (startWaitTimer) { clearTimeout(startWaitTimer); startWaitTimer = null; }
+            if (!isSpeaking) startLip(c.d);
+            armEndTimer(Math.max(4000, Math.round(Math.max(2, c.pl.length) * (460 / Math.max(0.5, pr.rate)) + 2500)));
+            if (!isIOS && !keepAliveTimer) {
+              keepAliveTimer = setInterval(function() {
+                if (my !== sid || finished) { clearInterval(keepAliveTimer); keepAliveTimer = null; return; }
+                try { if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) { window.speechSynthesis.pause(); window.speechSynthesis.resume(); } } catch (e) {}
+              }, 9000);
+            }
+          };
+          u.onend = finish;
+          u.onerror = function(ev) {
+            if (ev && (ev.error === 'canceled' || ev.error === 'interrupted')) { if (my === sid) enterIdleNormal(false); return; }
+            finish();
+          };
+          try {
+            if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+            window.speechSynthesis.speak(u);
+            startLip(c.d);
+            startWaitTimer = setTimeout(function() {
+              if (finished || my !== sid) return;
+              if (window.speechSynthesis.speaking || window.speechSynthesis.pending) armEndTimer(Math.max(4500, Math.round(c.pl.length * 460 + 2500)));
+              else finish();
+            }, 4500);
+          } catch (e) { finish(); }
+        }
+        function beginSentence() {
+          if (my !== sid) return;
+          firstStart = false;
+          speechPhase = 'speaking';
+          hideEmotionLayer();
+          setNormal2(false);
+          $('avatar-blink').classList.remove('closing');
+          $('emotion-badge').textContent = sentEmo === 'normal' ? 'normal' : sentEmo + '(発話中)';
+          $('avatar-wrapper').classList.add('speaking');
+          setStatus('speaking', '発話中');
+          playChunk(0);
+        }
+        if (useHold && !skipIntro) {
+          speechPhase = 'intro';
+          $('avatar-wrapper').classList.remove('speaking');
+          var shown = showEmotionLayer(sentEmo);
+          if (!shown) {
+            useHold = false;
+            if (firstStart && didCancel) speakDelayTimer = setTimeout(beginSentence, 70); else beginSentence();
+          } else {
+            $('prosody-line').textContent = '表情表示中（' + (sIdx + 1) + '/' + sentences.length + '文目・開始 2秒）...';
+            setStatus('speaking', '表情表示中');
+            introTimer = setTimeout(beginSentence, EMO_SENT_INTRO_MS);
+          }
+        } else {
+          if (firstStart && didCancel) speakDelayTimer = setTimeout(beginSentence, 70); else beginSentence();
+        }
       }
+      playSentence(0, false);
+    }
+    function speakText(text, emoOvr, skipHold) {
+      var cleanAll = stripEmotionTags(text);
+      if (!cleanAll) { enterIdleNormal(false); return; }
+      var emo = VALID_EMOTIONS.indexOf(emoOvr) !== -1 ? emoOvr : currentEmotion;
+      speakSegments([{ emotion: emo, text: cleanAll }], skipHold);
     }
     function isBusyError(status, msg) {
       if (status === 429 || status === 500 || status === 502 || status === 503 || status === 504) return true;
       var m = String(msg || '').toLowerCase();
       return /overload|high demand|currently experiencing|unavailable|resource_exhausted|rate limit|quota|too many requests|internal error|deadline|timeout|timed out|try again|busy|capacity|abort/.test(m);
     }
-    function parseEmotion(raw, ut) {
+    function parseEmotionSegments(raw, ut) {
       var s = String(raw || '').replace(/^[\s「『*#]+/, '');
-      var emo = 'normal';
-      var m = s.match(TAG_RE_ONE) || s.match(LEAD_ORPHAN_RE);
-      if (m) emo = EMO_JP_MAP[m[1]] || m[1].toLowerCase();
-      var rep = stripEmotionTags(s);
-      if (/照れ|赤面|恥ずかし|てれ/.test(ut)) emo = 'shy';
-      else if (/怒っ|おこっ|むくれ|プンプン|怒り/.test(ut)) emo = 'angry';
-      else if (/首をかしげ|小首|不思議|疑問|はてな/.test(ut)) emo = 'tilt';
-      else if (/悲し|泣き|しょんぼり|落ち込/.test(ut)) emo = 'sad';
-      else if (/驚い|びっくり|おどろ/.test(ut)) emo = 'surprise';
-      return { emotion: emo, reply: rep };
+      var matches = [], m;
+      TAG_RE_GLOBAL.lastIndex = 0;
+      while ((m = TAG_RE_GLOBAL.exec(s)) !== null) {
+        matches.push({ idx: m.index, len: m[0].length, emo: EMO_JP_MAP[m[1]] || m[1].toLowerCase() });
+      }
+      var segs = [];
+      if (!matches.length) {
+        var lm = s.match(LEAD_ORPHAN_RE);
+        var emo0 = lm ? (EMO_JP_MAP[lm[1]] || lm[1].toLowerCase()) : 'normal';
+        var tx0 = stripEmotionTags(s);
+        if (tx0) segs.push({ emotion: emo0, text: tx0 });
+      } else {
+        if (matches[0].idx > 0) {
+          var pre = stripEmotionTags(s.slice(0, matches[0].idx));
+          if (pre) segs.push({ emotion: 'normal', text: pre });
+        }
+        for (var i = 0; i < matches.length; i++) {
+          var start = matches[i].idx + matches[i].len;
+          var end = (i + 1 < matches.length) ? matches[i + 1].idx : s.length;
+          var txt = stripEmotionTags(s.slice(start, end));
+          if (txt) segs.push({ emotion: matches[i].emo, text: txt });
+        }
+      }
+      var forceEmo = null;
+      if (/照れ|赤面|恥ずかし|てれ/.test(ut)) forceEmo = 'shy';
+      else if (/怒っ|おこっ|むくれ|プンプン|怒り/.test(ut)) forceEmo = 'angry';
+      else if (/首をかしげ|小首|不思議|疑問|はてな/.test(ut)) forceEmo = 'tilt';
+      else if (/悲し|泣き|しょんぼり|落ち込/.test(ut)) forceEmo = 'sad';
+      else if (/驚い|びっくり|おどろ/.test(ut)) forceEmo = 'surprise';
+      if (forceEmo && segs.length === 1) segs[0].emotion = forceEmo;
+      var fullReply = segs.map(function(sg) { return sg.text; }).join(' ').replace(/\s+/g, ' ').trim();
+      var primaryEmo = segs.length ? segs[0].emotion : (forceEmo || 'normal');
+      return { emotion: primaryEmo, reply: fullReply, segments: segs };
     }
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition, recog = null;
     if (SR) {
@@ -792,14 +882,14 @@
               var er = new Error(em); er.status = r.s; er.busy = isBusyError(r.s, em); throw er;
             }
             var raw = (r.d.candidates && r.d.candidates[0] && r.d.candidates[0].content && r.d.candidates[0].content.parts[0].text) || '';
-            var pa = parseEmotion(raw, ut);
+            var pa = parseEmotionSegments(raw, ut);
             if (!pa.reply) { var er2 = new Error('overload empty'); er2.busy = true; throw er2; }
             currentEmotion = pa.emotion;
             chatHistory.push({ role: 'user', parts: [{ text: ut }] }, { role: 'model', parts: [{ text: pa.reply }] });
             if (chatHistory.length > MAX_HISTORY) chatHistory = chatHistory.slice(-MAX_HISTORY);
             $('history-badge').textContent = Math.floor(chatHistory.length / 2) + '/10';
             $('ai-line').textContent = pa.reply;
-            speakText(pa.reply, currentEmotion, false);
+            speakSegments(pa.segments, false);
           })
           .catch(function(err) {
             if (reqTimer) clearTimeout(reqTimer);
