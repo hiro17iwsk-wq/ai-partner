@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#e0f2fe" />
-  <title>AI Partner v20</title>
+  <title>AI Partner v22</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif; background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 55%, #dbeafe 100%); color: #0f172a; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
@@ -65,6 +65,7 @@
     .helper-text { font-size: 11px; color: #64748b; line-height: 1.4; }
     .btn-primary { position: relative; z-index: 10001; flex: 1; background: #0284c7; color: #fff; border: none; border-radius: 10px; padding: 11px; font-weight: 700; font-size: 14px; cursor: pointer; touch-action: manipulation; }
     .btn-secondary { position: relative; z-index: 10001; background: #e2e8f0; color: #1e293b; border: none; border-radius: 10px; padding: 9px 12px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; touch-action: manipulation; }
+    .source-dump { display: none; width: 100%; min-height: 130px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; background: #0f172a; color: #e2e8f0; border-radius: 10px; padding: 9px; }
   </style>
 </head>
 <body>
@@ -74,7 +75,7 @@
       <div class="badge" id="history-badge">0/10</div>
       <div class="badge day" id="outfit-badge">昼</div>
       <div class="badge" id="emotion-badge" style="color:#0369a1;">normal</div>
-      <div class="badge" style="color:#0284c7;font-weight:800;">v20</div>
+      <div class="badge" style="color:#0284c7;font-weight:800;">v22</div>
     </div>
     <div class="header-actions">
       <button type="button" class="icon-btn" onclick="clearHistory()">履歴クリア</button>
@@ -106,7 +107,7 @@
   </footer>
   <div class="modal-backdrop" id="modal-backdrop" onclick="if(event.target===this)closeSettings();">
     <div class="modal">
-      <h2><span>エージェント設定（v20）</span><button type="button" class="icon-btn" onclick="closeSettings()">✕</button></h2>
+      <h2><span>エージェント設定（v22）</span><button type="button" class="icon-btn" onclick="closeSettings()">✕</button></h2>
       <div class="field"><label>1. Gemini APIキー（端末内のみに保存）</label><input type="password" id="api-key-input" placeholder="AIzaSy..." /></div>
       <div class="field">
         <label>2. 使用モデル（lite系がスマホ最速・推奨）</label>
@@ -148,6 +149,15 @@
           <button type="button" class="test-chip" onclick="previewEmotion('normal')">通常</button><button type="button" class="test-chip" onclick="previewEmotion('joy')">喜び</button><button type="button" class="test-chip" onclick="previewEmotion('shy')">照れ(shy)</button><button type="button" class="test-chip" onclick="previewEmotion('angry')">怒り(angry)</button><button type="button" class="test-chip" onclick="previewEmotion('tilt')">首かしげ(tilt)</button><button type="button" class="test-chip" onclick="previewEmotion('sad')">悲しみ(sad)</button><button type="button" class="test-chip" onclick="previewEmotion('surprise')">驚き</button><button type="button" class="test-chip" onclick="previewEmotion('think')">思考</button>
         </div>
       </div>
+      <div class="field">
+        <label>10. ソースコードのバックアップ・コピー</label>
+        <div class="inline-row">
+          <button type="button" class="btn-secondary" onclick="copyFullHtmlSource()">📋 index.html 全文コピー</button>
+          <button type="button" class="btn-secondary" onclick="downloadHtmlSource()">⬇️ index.html 保存</button>
+        </div>
+        <div class="helper-text" id="copy-status-text">チャット欄のコピーで切れる場合は、ここから一括コピーか保存をご利用ください。</div>
+        <textarea id="source-dump" class="source-dump" readonly></textarea>
+      </div>
       <div class="modal-footer"><button type="button" class="btn-secondary" onclick="closeSettings()">キャンセル</button><button type="button" class="btn-primary" onclick="saveSettings()">保存する</button></div>
     </div>
   </div>
@@ -164,6 +174,46 @@
     var DEFAULT_PERSONA = '役割:親しみやすい相棒 / 年齢:18歳 / 性別:女性 / 関係性:ユーザーの仲の良い後輩 / 口調:明るく自然な敬語とタメ口まじり / 文字数と読み上げ:本文は1〜2文・65文字以内で簡潔に答え、息継ぎの位置に読点「、」を適切に入れ、難しい漢字はひらがなで書くこと。';
     var PROSODY_SAMPLES = { normal: 'こんにちは！今の時間は、何をしてるのかな？', joy: 'わあ、やったー！すっごく嬉しいよ！', surprise: 'えっ！？ほんとに？すっごくびっくりしたよ！', shy: 'えっと…そ、そんなこと言われたら、照れるよ？', angry: 'もうっ！からかわないでよ！怒るからね！', tilt: 'うーん、それって、どういうことかな？', sad: 'そっか…ちょっと、悲しくなっちゃった。', think: 'うーん、そうだね…ちょっと考えさせてね。' };
     function $(id) { return document.getElementById(id); }
+    function getFullHtmlSource() {
+      return '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    }
+    function copyFullHtmlSource() {
+      var src = getFullHtmlSource(), st = $('copy-status-text'), dump = $('source-dump');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(src).then(function() {
+          st.textContent = '✅ 全文（' + src.length + '文字）をクリップボードにコピーしました。';
+        }).catch(function() {
+          fallbackCopySource(src, st, dump);
+        });
+      } else {
+        fallbackCopySource(src, st, dump);
+      }
+    }
+    function fallbackCopySource(src, st, dump) {
+      dump.style.display = 'block';
+      dump.value = src;
+      dump.focus();
+      dump.select();
+      try {
+        var ok = document.execCommand('copy');
+        st.textContent = ok ? ('✅ 全文（' + src.length + '文字）をコピーしました。') : '⚠️ 自動コピー非対応です。下の枠を全選択してコピーしてください。';
+      } catch (e) {
+        st.textContent = '⚠️ 自動コピー非対応です。下の枠を全選択してコピーしてください。';
+      }
+    }
+    function downloadHtmlSource() {
+      var src = getFullHtmlSource();
+      var blob = new Blob([src], { type: 'text/html;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'index.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+      $('copy-status-text').textContent = '✅ index.html（' + src.length + '文字）をダウンロードしました。';
+    }
     function updateCharCount() { $('char-count').textContent = $('persona-input').value.length + '文字'; }
     function toggleCustomModel() { $('custom-model-input').style.display = $('model-select').value === '__custom__' ? 'block' : 'none'; }
     function getJpVoices() { if (!('speechSynthesis' in window)) return []; return Array.prototype.slice.call(window.speechSynthesis.getVoices() || []).filter(function(v) { return v && v.lang && v.lang.toLowerCase().indexOf('ja') !== -1; }); }
@@ -232,7 +282,7 @@
     window.addEventListener('load', function() { if (!window.__APP_READY && $('ai-line')) $('ai-line').textContent = '⚠️ コード後半が途中で切れています。GitHub上のindex.htmlの末尾が</html>になっているか確認してください。'; });
   </script>
   <script>
-    var MAX_HISTORY = 20, EMO_SENT_INTRO_MS = 2000, EMO_SENT_OUTRO_MS = 2000, EMO_FINAL_OUTRO_MS = 5000, IDLE_RETURN_MS = 10000;
+    var MAX_HISTORY = 20, EMO_SENT_INTRO_MS = 1750, EMO_SENT_OUTRO_MS = 1750, EMO_FINAL_OUTRO_MS = 5000, IDLE_RETURN_MS = 10000;
     var VALID_EMOTIONS = ['normal', 'joy', 'surprise', 'think', 'angry', 'tilt', 'shy', 'sad'];
     var EXTRA_EMOS = ['joy', 'surprise', 'think', 'angry', 'tilt', 'shy', 'sad'];
     var EXT_LIST = ['.webp', '.png', '.jpg', '.jpeg', '.WEBP', '.PNG'];
@@ -691,7 +741,7 @@
             if (useHold && !missingBases[emoKey]) {
               speechPhase = 'outro';
               showEmotionLayer(sentEmo);
-              $('prosody-line').textContent = '表情表示中（' + (sIdx + 1) + '/' + sentences.length + '文目・終了 2秒）...';
+              $('prosody-line').textContent = '表情表示中（' + (sIdx + 1) + '/' + sentences.length + '文目・終了 1.75秒）...';
               setStatus('speaking', '表情表示中');
               outroTimer = setTimeout(function() {
                 if (my === sid) playSentence(sIdx + 1, nextEmo === sentEmo);
@@ -792,7 +842,7 @@
             useHold = false;
             if (firstStart && didCancel) speakDelayTimer = setTimeout(beginSentence, 70); else beginSentence();
           } else {
-            $('prosody-line').textContent = '表情表示中（' + (sIdx + 1) + '/' + sentences.length + '文目・開始 2秒）...';
+            $('prosody-line').textContent = '表情表示中（' + (sIdx + 1) + '/' + sentences.length + '文目・開始 1.75秒）...';
             setStatus('speaking', '表情表示中');
             introTimer = setTimeout(beginSentence, EMO_SENT_INTRO_MS);
           }
